@@ -37,7 +37,8 @@ export class Level {
   // Game logic lives in "track space": s = distance along the track, x = sideways, y = height.
   // The centre line can turn; these map a track-space point to where it is drawn.
   turn(a, len, angle) { const from = this.curTh; this.range(a, this.s, (k, s) => { const t = Math.max(0, Math.min(1, (s - a) / len)); this.th[k] = from + angle * t * t * (3 - 2 * t); }); this.curTh = from + angle; }
-  drop(a, len, dy) { const from = this.curBase; this.range(a, this.s, (k, s) => { const t = Math.max(0, Math.min(1, (s - a) / len)); this.base[k] = from + dy * t * t * (3 - 2 * t); }); this.curBase = from + dy; }
+  /* a dip is ADDED onto whatever height the road already has there. On a steep street the road is already sloping through the piece: overwriting it with the end height made a cliff at the start of every piece (the freeway "skipping") */
+  drop(a, len, dy) { this.range(a, this.s, (k, s) => { const t = Math.max(0, Math.min(1, (s - a) / len)); this.base[k] += dy * t * t * (3 - 2 * t); }); this.curBase += dy; }
   integrate() {
     this.px = [0]; this.pz = [-S0];
     for (let k = 0; k < this.th.length - 1; k++) { const m = (this.th[k] + this.th[k + 1]) / 2; this.px.push(this.px[k] - Math.sin(m) * DS); this.pz.push(this.pz[k] - Math.cos(m) * DS); }
