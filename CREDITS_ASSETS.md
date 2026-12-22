@@ -16,7 +16,7 @@ Nothing from a pack is ever run: only .glb models, .png pictures and licence tex
 | Fish Pack (Animated) | https://quaternius.itch.io/lowpoly-animated-fish | Quaternius | CC0 | tropical fish, dolphin, shark, manta ray, whale (converted OBJ → .glb, `k/q/`) |
 | Stylized Nature MegaKit (free Standard version) | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 | roadside trees, pines, twisted trees, and the grass, flower, fern, bush, clover and mushroom cover along the verges (glTF → .glb with 512 px WebP textures, `k/qn/`) |
 | Grass004, Ground054, Ground080, Asphalt033, Concrete049, Rock064, Snow015, Lava004 | https://ambientcg.com | ambientCG (Lennart Demes) | CC0 | planet ground textures, shrunk to 512 px and turned grey in game (`models/tex/`) |
-| RobotExpressive (animated) | https://github.com/mrdoob/three.js/tree/r169/examples/models/gltf/RobotExpressive | Tomás Laulhé (Quaternius), expressions by Don McCurdy | CC0 | the Clankers in the Garden, recoloured per Clanker (`models/clanker/robot.glb`) |
+| Clanker (animated robot bunny) | made for this game | Godly Games, built in Blender by `tools/make_clanker.py` | original work | the Clankers in the Garden, recoloured per Clanker (`models/clanker/clanker.glb`) |
 
 
 Downloaded, not used yet (all CC0): Kenney Furniture Kit, Holiday Kit, Toy Car Kit;

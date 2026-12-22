@@ -11,7 +11,7 @@ import { makeThing } from './city-models.js';
 // ---- the real 3D Clanker: an animated robot model (CC0, see CREDITS_ASSETS.md), painted in each Clanker's colour,
 // with its antenna, sprout, rank star and kind gear fixed to its own head and chest so they move with every animation
 let ROBOT = null, robotP = null;
-export function loadClanker() { return robotP || (robotP = new GLTFLoader().loadAsync(new URL('../models/clanker/robot.glb', import.meta.url).href).then((gl) => { gl.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(gl.scene); gl.h = b.max.y - b.min.y || 4.6; ROBOT = gl; return gl; }).catch(() => null)); }
+export function loadClanker() { return robotP || (robotP = new GLTFLoader().loadAsync(new URL('../models/clanker/clanker.glb', import.meta.url).href).then((gl) => { gl.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(gl.scene); gl.h = b.max.y - b.min.y || 4.6; ROBOT = gl; return gl; }).catch(() => null)); }
 const ONCE = new Set(['Jump', 'Wave', 'Yes', 'No', 'ThumbsUp', 'Punch', 'Death', 'WalkJump']);
 function boneOf(m, name) { let b = null; m.traverse((o) => { if (!b && o.isBone && o.name === name) b = o; }); return b; }
 // fix a group to a bone so it rides along with the animation; the group is built in plain upright Clanker units
@@ -22,7 +22,7 @@ function makeRobot(p) {
   const steel = kind === 'storm' ? 0x8a6a4a : kind === 'ember' ? 0xffc08a : 0xe6ebf2;
   m.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const one = (mt) => { const c = mt.clone(); if (mt.name === 'Main') c.color.setHex(col); else if (mt.name === 'Grey') c.color.setHex(steel); c.metalness = 0.15; c.roughness = 0.55; if (c.emissive && mt.name === 'Main') c.emissive.setHex(col).multiplyScalar(0.18); return c; };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
-  const k = 2.4 / ROBOT.h; m.scale.multiplyScalar(k); root.add(m); root.updateMatrixWorld(true);
+  const own = !!boneOf(m, 'HeadTop'), k = 2.4 / ROBOT.h * (own ? 1.22 : 1); m.scale.multiplyScalar(k); /* our own Clanker has tall ears: size it by its body, not its ear tips */ root.add(m); root.updateMatrixWorld(true);
   // head gear: antenna with a glowing tip, the sprout it grew from, a heart sprout with Heart, a propeller for cloud kind
   const head = boneOf(m, 'Head'), torso = boneOf(m, 'Torso') || boneOf(m, 'Abdomen');
   if (head) { let top = 2.4; m.traverse((o) => { if (o.isMesh && o.name === 'Head') { const b = new THREE.Box3().setFromObject(o); top = b.max.y; } });
@@ -31,9 +31,9 @@ function makeRobot(p) {
     box(0x3f9a3a, 0.05, 0.2, 0.05, 0.14, 0.08, 0); box(0x58c84a, 0.28, 0.05, 0.14, 0.02, 0.2, 0, 0.5); box(0x7ee06a, 0.24, 0.05, 0.13, 0.26, 0.22, 0, -0.4);
     if (p.heart > 0) { const hs = 0.12 + p.heart * 0.008; box(0xff5d8f, hs, hs, 0.08, 0.14, 0.38, 0, Math.PI / 4, true); }
     if (kind === 'cloud') { box(0xffffff, 1.1, 0.06, 0.16, 0, 0.62, 0, 0); box(0xffffff, 0.16, 0.06, 1.1, 0, 0.62, 0); box(0xb8c2d4, 0.06, 0.3, 0.06, 0, 0.48, 0); g.userData.prop = true; }
-    const hp = new THREE.Vector3(); head.getWorldPosition(hp); hp.y = top - 0.04; pin(head, g, hp); root.userData.gear = g; }
+    const hp = new THREE.Vector3(); head.getWorldPosition(hp); hp.y = top - 0.04; { const ht = boneOf(m, 'HeadTop'); if (ht) { ht.getWorldPosition(hp); hp.y -= 0.02; } } pin(head, g, hp); root.userData.gear = g; }
   if (torso) { const st = new THREE.Group(), c = RANK_COL[rankOf(p)]; for (const rz of [0, Math.PI / 4]) { const b = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: c })); b.scale.set(0.2, 0.2, 0.04); b.rotation.z = rz; st.add(b); }
-    const tp = new THREE.Vector3(); torso.getWorldPosition(tp); tp.z += 0.42; tp.y += 0.1; pin(torso, st, tp); root.userData.star = st; }
+    const tp = new THREE.Vector3(); torso.getWorldPosition(tp); if (own) { tp.z += 0.565 * k; tp.y += 0.30 * k; } else { tp.z += 0.42; tp.y += 0.1; } pin(torso, st, tp); root.userData.star = st; }
   const mixer = new THREE.AnimationMixer(m), acts = {};
   for (const c of ROBOT.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
   let cur = null; const ud = root.userData;
