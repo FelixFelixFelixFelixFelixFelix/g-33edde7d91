@@ -561,7 +561,10 @@ export function initUI(game) {
   }
   // ---- the Glug Garden
   let garden = null;
-  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize) => toast(place === 1 ? `🏆 You won! +${prize} coins` : `Place ${place}. +${prize} coins`) }); game.startCustom(garden); show('garden'); drawGarden(); }
+  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize) => toast(place === 1 ? `🏆 You won! +${prize} coins` : `Place ${place}. +${prize} coins`) }); game.startCustom(garden); show('garden'); drawGarden(); clankerCard(); }
+  /* the Garden's title card: shown the first time the Garden opens each time the app runs; a tap (or a few seconds) clears it */
+  let cardShown = false;
+  function clankerCard() { const c = $('clanker-card'); if (!c || cardShown) return; cardShown = true; c.hidden = false; c.classList.remove('out'); let done = false; const close = () => { if (done) return; done = true; c.classList.add('out'); setTimeout(() => { c.hidden = true; }, 380); }; c.onclick = () => { sfx.tick(); close(); }; setTimeout(close, 4500); }
   function drawGarden() {
     if (!garden) return; const gd = gardenState(), el = $('garden-panel'), R = garden.race; $('garden-coins').textContent = save.coins;
     $('garden-count').textContent = R && R.t < 0 && garden.count ? garden.count : R && R.place ? ['🥇', '🥈', '🥉', '4th'][R.place - 1] : '';
