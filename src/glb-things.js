@@ -42,6 +42,8 @@ Object.assign(GLB_THINGS, {
   onigiri: [K('food_rice-ball')], baguette: [K('food_loaf-baguette')], can: [K('food_soda-can')], dumpling: [K('food_dim-sum')], gelato: [K('food_ice-cream-cup')],
   spacerock: [{ ...K('sp_rock_largeA'), sy: 1.8 }, { ...K('sp_rock_largeB'), sy: 1.8 }, { ...K('sp_rock_crystalsLargeA'), sy: 2.2 }, { ...K('sp_rock_crystalsLargeB'), sy: 2.2 }], // chunky rocks and tall crystal spires, nothing flat rover: [K('sp_rover', CAR)], astronaut: [K('sp_astronautA')], alien: [K('sp_alien')],
 });
+// the studio's own models, built in Blender by tools/make_things.py (vehicles already face +x)
+for (const id of ['cone', 'hydrant', 'trashcan', 'mailbox', 'bench', 'lamppost', 'heli']) GLB_THINGS[id] = [{ file: 'own/' + id + '.glb' }];
 // Quaternius farm animals and fish (CC0, quaternius.com), converted from OBJ to .glb; nose turned to +z like the other critters
 const Q = (f, yaw) => ({ file: 'k/q/' + f + '.glb', yaw });
 Object.assign(GLB_THINGS, {

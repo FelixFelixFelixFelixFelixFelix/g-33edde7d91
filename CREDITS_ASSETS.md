@@ -17,6 +17,7 @@ Nothing from a pack is ever run: only .glb models, .png pictures and licence tex
 | Stylized Nature MegaKit (free Standard version) | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 | roadside trees, pines, twisted trees, and the grass, flower, fern, bush, clover and mushroom cover along the verges (glTF → .glb with 512 px WebP textures, `k/qn/`) |
 | Grass004, Ground054, Ground080, Asphalt033, Concrete049, Rock064, Snow015, Lava004 | https://ambientcg.com | ambientCG (Lennart Demes) | CC0 | planet ground textures, shrunk to 512 px and turned grey in game (`models/tex/`) |
 | Clanker (animated robot bunny) | made for this game | Godly Games, built in Blender by `tools/make_clanker.py` | original work | the Clankers in the Garden, recoloured per Clanker (`models/clanker/clanker.glb`) |
+| Helicopter, traffic cone, fire hydrant, trash can, mailbox, bench, lamp post | made for this game | Godly Games, built in Blender by `tools/make_things.py` | original work | things in the levels (`models/things/own/`) |
 
 
 Downloaded, not used yet (all CC0): Kenney Furniture Kit, Holiday Kit, Toy Car Kit;
