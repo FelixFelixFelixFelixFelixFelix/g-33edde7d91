@@ -9,7 +9,7 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 // id -> { file, yaw } — yaw (radians) turns the model so its front is +z (vehicles: nose +x).
 // A list under one id gives look variants, handed out round-robin like the box ones.
 export const GLB_THINGS = {
-  person: [{ file: 'person.glb' }],
+  person: ['female-a', 'male-a', 'female-b', 'male-b', 'female-c', 'male-c', 'female-d', 'male-e', 'female-e', 'male-f', 'female-f', 'male-g', 'worker'].map((n) => ({ file: 'k/people/p_' + n + '.glb' })), /* Kenney Mini Characters (CC0), posed by tools/pose_people.py */
   cow: [{ file: 'cow.glb', yaw: -Math.PI / 2 }],
   shop: [{ file: 'shop.glb' }],
   cat: [{ file: 'cat.glb' }],
@@ -35,7 +35,7 @@ export const GLB_THINGS = {
 const K = (f, yaw) => ({ file: 'k/' + (f.startsWith('car_') ? 'car/' : f.startsWith('food_') ? 'food/' : '') + f + '.glb', yaw });
 const CAR = Math.PI / 2; // Kenney cars face +z; the game's vehicles face +x
 Object.assign(GLB_THINGS, {
-  car: ['car_sedan', 'car_hatchback-sports', 'car_suv', 'car_van', 'car_sedan-sports'].map((f) => K(f, CAR)),
+  car: ['car_sedan', 'car_hatchback-sports', 'car_suv', 'car_van', 'car_sedan-sports', 'car_truck', 'car_suv-luxury', 'car_race', 'car_truck-flat', 'car_delivery-flat'].map((f) => K(f, CAR)),
   policecar: [K('car_police', CAR)], firetruck: [K('car_firetruck', CAR)], foodtruck: [K('car_delivery', CAR)],
   apple: [K('food_apple')], taco: [K('food_taco')], croissant: [K('food_croissant')], pizza: [K('food_pizza')], hotdog: [K('food_hot-dog')],
   pineapple: [K('food_pineapple')], coconut: [K('food_coconut')], pancakes: [K('food_pancakes')], sushi: [K('food_sushi-salmon')],
@@ -43,7 +43,7 @@ Object.assign(GLB_THINGS, {
   spacerock: [{ ...K('sp_rock_largeA'), sy: 1.8 }, { ...K('sp_rock_largeB'), sy: 1.8 }, { ...K('sp_rock_crystalsLargeA'), sy: 2.2 }, { ...K('sp_rock_crystalsLargeB'), sy: 2.2 }], // chunky rocks and tall crystal spires, nothing flat rover: [K('sp_rover', CAR)], astronaut: [K('sp_astronautA')], alien: [K('sp_alien')],
 });
 // the studio's own models, built in Blender by tools/make_things.py (vehicles already face +x)
-for (const id of ['cone', 'hydrant', 'trashcan', 'mailbox', 'bench', 'lamppost', 'heli']) GLB_THINGS[id] = [{ file: 'own/' + id + '.glb' }];
+for (const id of ['cone', 'hydrant', 'trashcan', 'mailbox', 'bench', 'lamppost', 'heli', 'plane', 'blimp', 'balloon', 'ufo']) GLB_THINGS[id] = [{ file: 'own/' + id + '.glb' }];
 // Quaternius farm animals and fish (CC0, quaternius.com), converted from OBJ to .glb; nose turned to +z like the other critters
 const Q = (f, yaw) => ({ file: 'k/q/' + f + '.glb', yaw });
 Object.assign(GLB_THINGS, {
