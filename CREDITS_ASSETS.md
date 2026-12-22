@@ -26,3 +26,4 @@ Quaternius Stylized Nature MegaKit, Downtown City MegaKit, Cars, Modular Street,
 
 When an asset goes in, add its row here in the same change.
 | Ten landmarks (clock tower, Statue of Liberty, Colosseum, Tower Bridge, step pyramid, triumph arch, Stonehenge, Mount Fuji, Empire State, pagoda) | made for this game | Godly Games, from the owner's reference pictures, built box-first in Blender by `tools/make_things.py` | original work | `models/things/own/` |
+| Nine more landmarks (Eiffel-style iron tower, Sphinx, Great Pyramid, red bridge, arch bridge, shrine gate, Taj Mahal, windmill, lighthouse) and nine vehicles (tram, tank, bullet train, subway car, double-decker, cable car, cargo ship, speedboat, limo) | made for this game | Godly Games, box-built in Blender by `tools/make_things.py` from reference pictures generated in Gemini in the owner's style (`art/gemini-refs/`) | original work | `models/things/own/` |
