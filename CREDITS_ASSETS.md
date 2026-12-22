@@ -25,3 +25,4 @@ Downloaded, not used yet (all CC0): Kenney Furniture Kit, Holiday Kit, Toy Car K
 Quaternius Stylized Nature MegaKit, Downtown City MegaKit, Cars, Modular Street, Farm Buildings, Spaceships, Dinosaurs, Textured Trees (https://quaternius.itch.io).
 
 When an asset goes in, add its row here in the same change.
+| Ten landmarks (clock tower, Statue of Liberty, Colosseum, Tower Bridge, step pyramid, triumph arch, Stonehenge, Mount Fuji, Empire State, pagoda) | made for this game | Godly Games, from the owner's reference pictures, built box-first in Blender by `tools/make_things.py` | original work | `models/things/own/` |
