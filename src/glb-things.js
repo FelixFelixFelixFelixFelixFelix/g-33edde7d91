@@ -43,7 +43,7 @@ Object.assign(GLB_THINGS, {
   spacerock: [{ ...K('sp_rock_largeA'), sy: 1.8 }, { ...K('sp_rock_largeB'), sy: 1.8 }, { ...K('sp_rock_crystalsLargeA'), sy: 2.2 }, { ...K('sp_rock_crystalsLargeB'), sy: 2.2 }], // chunky rocks and tall crystal spires, nothing flat rover: [K('sp_rover', CAR)], astronaut: [K('sp_astronautA')], alien: [K('sp_alien')],
 });
 // the studio's own models, built in Blender by tools/make_things.py (vehicles already face +x)
-for (const id of ['cone', 'hydrant', 'trashcan', 'mailbox', 'bench', 'lamppost', 'heli', 'plane', 'blimp', 'balloon', 'ufo', 'clocktower', 'liberty', 'colosseum', 'towerbridge', 'steppyramid', 'arch', 'stonehenge', 'fuji', 'empire', 'pagoda', 'irontower', 'sphinx', 'pyramid', 'redbridge', 'archbridge', 'torii', 'tajmahal', 'windmill', 'lighthouse', 'tram', 'tank', 'bullettrain', 'subwaycar', 'doubledecker', 'cablecar', 'ship', 'speedboat', 'limo']) GLB_THINGS[id] = [{ file: 'own/' + id + '.glb' }];
+for (const id of ['cone', 'hydrant', 'trashcan', 'mailbox', 'bench', 'lamppost', 'heli', 'plane', 'blimp', 'balloon', 'ufo', 'clocktower', 'liberty', 'colosseum', 'towerbridge', 'steppyramid', 'arch', 'stonehenge', 'fuji', 'empire', 'pagoda', 'irontower', 'sphinx', 'pyramid', 'redbridge', 'archbridge', 'torii', 'tajmahal', 'windmill', 'lighthouse', 'tram', 'tank', 'bullettrain', 'subwaycar', 'doubledecker', 'cablecar', 'ship', 'speedboat', 'limo', 'operasails', 'needle', 'tvtower', 'burj', 'angel', 'redeemer', 'greatwall', 'parthenon', 'castle']) GLB_THINGS[id] = [{ file: 'own/' + id + '.glb' }];
 // Quaternius farm animals and fish (CC0, quaternius.com), converted from OBJ to .glb; nose turned to +z like the other critters
 const Q = (f, yaw) => ({ file: 'k/q/' + f + '.glb', yaw });
 Object.assign(GLB_THINGS, {
@@ -75,13 +75,9 @@ const RECOLOR = { leafsGreen: 0x5cbf45, leafsDark: 0x3f9a3a, leafsFall: 0xf0a030
 
 // city -> painted landmark for the end of that city's last level (models/landmarks/, slimmed from art/tripo/gc2-lm-*.glb).
 // They load in the background after the start, so they never hold up the first level; until one is here the box version shows.
-/* New York, London, Paris, Cairo and San Francisco now end on our own box-built models (models/things/own/), which match the game's square style */
+/* Only Las Vegas and Tokyo still use a painted file. Every other city now ends on our own box-built models (models/things/own/), which match the game's square style */
 export const LANDMARK_GLB = {
-  'Toronto': { file: 'toronto.glb' }, 'Mexico City': { file: 'mexico.glb' },
-  'Rio': { file: 'rio.glb' }, 'Tokyo': { file: 'tokyo.glb' },
-  'Las Vegas': { file: 'wheel.glb' }, 
-  'Edinburgh': { file: 'edinburgh.glb' }, 'Berlin': { file: 'berlin.glb' }, 'Dubai': { file: 'dubai.glb' },
-  'Beijing': { file: 'beijing.glb' }, 'Seoul': { file: 'seoul.glb' },
+  'Las Vegas': { file: 'wheel.glb' }, 'Tokyo': { file: 'tokyo.glb' },
 };
 
 const READY = new Map(); // 'id:v' -> { geo, mat, halfH, box }
