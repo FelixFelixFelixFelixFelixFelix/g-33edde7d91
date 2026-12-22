@@ -20,20 +20,21 @@ function pin(bone, grp, worldPos) { bone.updateMatrixWorld(true); const q = bone
 function makeRobot(p) {
   const root = new THREE.Group(), m = SkeletonUtils.clone(ROBOT.scene), col = HUES[p.hue % HUES.length], kind = p.kind || 'sprout';
   const steel = kind === 'storm' ? 0x8a6a4a : kind === 'ember' ? 0xffc08a : 0xe6ebf2;
-  m.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const one = (mt) => { const c = mt.clone(); if (mt.name === 'Main') c.color.setHex(col); else if (mt.name === 'Grey') c.color.setHex(steel); c.metalness = 0.15; c.roughness = 0.55; if (c.emissive && mt.name === 'Main') c.emissive.setHex(col).multiplyScalar(0.18); return c; };
+  { const want = 'cat_' + CATS[catOf(p)], drop = []; m.traverse((o) => { if (o.name && o.name.startsWith('cat_') && o.name !== want && !o.name.startsWith(want + '_')) drop.push(o); }); for (const o of drop) o.removeFromParent(); }
+  m.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const one = (mt) => { const c = mt.clone(); if (mt.name === 'Main') c.color.setHex(col); else if (mt.name === 'Grey') c.color.setHex(steel); c.metalness = 0.15; c.roughness = 0.55; if (c.emissive && mt.name === 'Main') c.emissive.setHex(col).multiplyScalar(0.18); if (c.emissive && mt.name.startsWith('c_')) { c.metalness = 0; c.roughness = 0.8; c.emissive.copy(c.color).multiplyScalar(0.34); } /* our cats: flat bright colours */ return c; };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
-  const own = !!boneOf(m, 'HeadTop'), k = 2.4 / ROBOT.h * (own ? 1.22 : 1); m.scale.multiplyScalar(k); /* our own Clanker has tall ears: size it by its body, not its ear tips */ root.add(m); root.updateMatrixWorld(true);
+  const own = !!boneOf(m, 'HeadTop'), k = 2.4 / ROBOT.h * (own ? 1.05 : 1); m.scale.multiplyScalar(k);  root.add(m); root.updateMatrixWorld(true);
   // head gear: antenna with a glowing tip, the sprout it grew from, a heart sprout with Heart, a propeller for cloud kind
   const head = boneOf(m, 'Head'), torso = boneOf(m, 'Torso') || boneOf(m, 'Abdomen');
   if (head) { let top = 2.4; m.traverse((o) => { if (o.isMesh && o.name === 'Head') { const b = new THREE.Box3().setFromObject(o); top = b.max.y; } });
     const g = new THREE.Group(), mat = (c, basic) => basic ? new THREE.MeshBasicMaterial({ color: c }) : lam(c), box = (c, w, h, d, x, y, z, rz = 0, basic = false) => { const b = new THREE.Mesh(G.box, mat(c, basic)); b.scale.set(w, h, d); b.position.set(x, y, z); b.rotation.z = rz; g.add(b); return b; };
-    box(0xb8c2d4, 0.05, 0.42, 0.05, -0.18, 0.2, 0); box(kind === 'storm' ? 0xffe14a : kind === 'ember' ? 0xff6a2a : 0x5ff6ff, 0.16, 0.16, 0.16, -0.18, 0.45, 0, 0.6, true);
-    box(0x3f9a3a, 0.05, 0.2, 0.05, 0.14, 0.08, 0); box(0x58c84a, 0.28, 0.05, 0.14, 0.02, 0.2, 0, 0.5); box(0x7ee06a, 0.24, 0.05, 0.13, 0.26, 0.22, 0, -0.4);
+    if (!own) { box(0xb8c2d4, 0.05, 0.42, 0.05, -0.18, 0.2, 0); box(kind === 'storm' ? 0xffe14a : kind === 'ember' ? 0xff6a2a : 0x5ff6ff, 0.16, 0.16, 0.16, -0.18, 0.45, 0, 0.6, true);
+    box(0x3f9a3a, 0.05, 0.2, 0.05, 0.14, 0.08, 0); box(0x58c84a, 0.28, 0.05, 0.14, 0.02, 0.2, 0, 0.5); box(0x7ee06a, 0.24, 0.05, 0.13, 0.26, 0.22, 0, -0.4); } /* our own Clankers have their antenna built in, and no sprout */
     if (p.heart > 0) { const hs = 0.12 + p.heart * 0.008; box(0xff5d8f, hs, hs, 0.08, 0.14, 0.38, 0, Math.PI / 4, true); }
     if (kind === 'cloud') { box(0xffffff, 1.1, 0.06, 0.16, 0, 0.62, 0, 0); box(0xffffff, 0.16, 0.06, 1.1, 0, 0.62, 0); box(0xb8c2d4, 0.06, 0.3, 0.06, 0, 0.48, 0); g.userData.prop = true; }
     const hp = new THREE.Vector3(); head.getWorldPosition(hp); hp.y = top - 0.04; { const ht = boneOf(m, 'HeadTop'); if (ht) { ht.getWorldPosition(hp); hp.y -= 0.02; } } pin(head, g, hp); root.userData.gear = g; }
   if (torso) { const st = new THREE.Group(), c = RANK_COL[rankOf(p)]; for (const rz of [0, Math.PI / 4]) { const b = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: c })); b.scale.set(0.2, 0.2, 0.04); b.rotation.z = rz; st.add(b); }
-    const tp = new THREE.Vector3(); torso.getWorldPosition(tp); if (own) { tp.z += 0.565 * k; tp.y += 0.30 * k; } else { tp.z += 0.42; tp.y += 0.1; } pin(torso, st, tp); root.userData.star = st; }
+    const tp = new THREE.Vector3(); torso.getWorldPosition(tp); if (own) { tp.z += 0.53 * k; tp.y += 0.30 * k; } else { tp.z += 0.42; tp.y += 0.1; } pin(torso, st, tp); root.userData.star = st; }
   const mixer = new THREE.AnimationMixer(m), acts = {};
   for (const c of ROBOT.animations) { const a = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acts[c.name] = a; }
   let cur = null; const ud = root.userData;
@@ -53,7 +54,10 @@ export const SKILLS = [
   { id: 'heart', name: 'Heart', icon: '💖', food: '🍓', hint: 'more cheers to spend' },
 ];
 export const MAX_SKILL = 20, MAX_PETS = 6, EGG_COST = 400;
-const NAMES = ['Bloop', 'Mochi', 'Pip', 'Wobble', 'Nugget', 'Zuzu', 'Tato', 'Fizz', 'Bean', 'Dumple', 'Skoot', 'Plim'];
+/* the eleven Clanker types: robot cats, cousins of the studio's Loaf and Bean cats (models/clanker/clanker.glb holds one mesh per type) */
+export const CATS = ['siamese', 'calico', 'black', 'white', 'blue', 'apple', 'watermelon', 'punk', 'confetti', 'rainbow', 'dragon'];
+function catOf(p) { if (Number.isInteger(p.cat)) return p.cat % CATS.length; const i = (save.garden && save.garden.pets || []).indexOf(p); return (i >= 0 ? i : (p.hue || 0) + 4) % CATS.length; }
+const NAMES = ['Loaf', 'Bloop', 'Mochi', 'Pip', 'Wobble', 'Nugget', 'Zuzu', 'Tato', 'Fizz', 'Bean', 'Dumple', 'Skoot', 'Plim'];
 const HUES = [0x7fe0ff, 0xffa3d1, 0xffe066, 0xa6f08a, 0xc9a7ff, 0xffb37a];
 const TAU = Math.PI * 2;
 
@@ -62,7 +66,9 @@ export function gardenState() {
   if (!save.garden.pets.length && save.gardenOpen) save.garden.pets.push(newPet(0));
   return save.garden;
 }
-function newPet(i) { return { name: NAMES[(i * 5 + Math.floor(Math.random() * NAMES.length)) % NAMES.length], hue: i % HUES.length, zoom: 0, hop: 0, chomp: 0, heart: 0, wins: 0 }; }
+function newPet(i) { const have = new Set((save.garden && save.garden.pets || []).map(catOf)), free = CATS.map((_, k) => k).filter((k) => k > 1 && !have.has(k)), cat = i < 2 && !have.has(i) ? i : free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * CATS.length);
+  /* the first two are a nod to Loaf and Bean: a siamese called Loaf and a calico called Bean */
+  return { name: i === 0 ? 'Loaf' : i === 1 ? 'Bean' : NAMES[(i * 5 + Math.floor(Math.random() * NAMES.length)) % NAMES.length], cat, hue: i % HUES.length, zoom: 0, hop: 0, chomp: 0, heart: 0, wins: 0 }; }
 export const feedCost = (pet, skill) => 40 + 30 * pet[skill];
 export const petTotal = (p) => p.zoom + p.hop + p.chomp + p.heart;
 export function feed(pet, skill) { const c = feedCost(pet, skill); if (pet[skill] >= MAX_SKILL || save.coins < c) return false; save.coins -= c; pet[skill]++; persist(); return true; }
