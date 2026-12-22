@@ -1,0 +1,25 @@
+# Free assets used in Gluggable Chad
+
+Every outside asset in the game, one row per pack. Only CC0 (public domain) so far: no credit is required, but we give it anyway.
+The original downloads are kept outside the repo in `~/Games/chad-asset-packs/` (`dl/` = the zips as downloaded, `x/` = only the model and picture files taken out of them).
+Nothing from a pack is ever run: only .glb models, .png pictures and licence text are taken out.
+
+| Pack | Where from | Author | Licence | Used for (in `models/things/k/`) |
+|---|---|---|---|---|
+| Nature Kit 2.1 | https://kenney.nl/assets/nature-kit | Kenney | CC0 | trees, pines, palms, rocks, cacti, bushes, flowers (pick-up `tree`, `flower`; street scenery pine, palm, maple, cactus, boulders) |
+| Car Kit | https://kenney.nl/assets/car-kit | Kenney | CC0 | `car` (5 looks), `policecar`, `firetruck`, `foodtruck` (`k/car/`) |
+| Food Kit | https://kenney.nl/assets/food-kit | Kenney | CC0 | apple, taco, croissant, pizza, hot dog, pineapple, coconut, pancakes, sushi, onigiri, baguette, can, dumpling, gelato (`k/food/`) |
+| Space Kit | https://kenney.nl/assets/space-kit | Kenney | CC0 | space rock, rover, astronaut, little alien |
+| City Kit Commercial | https://kenney.nl/assets/city-kit-commercial | Kenney | CC0 | ordinary street blocks, shops and skyscrapers, in 3 colour schemes (`k/city/`) |
+| City Kit Suburban | https://kenney.nl/assets/city-kit-suburban | Kenney | CC0 | street houses, in 4 colour schemes (`k/sub/`) |
+| Farm Animals (Animated) | https://quaternius.itch.io/lowpoly-animated-animals | Quaternius | CC0 | zebra, sheep, llama, pig, horse, pug (converted OBJ → .glb, `k/q/`) |
+| Fish Pack (Animated) | https://quaternius.itch.io/lowpoly-animated-fish | Quaternius | CC0 | tropical fish, dolphin, shark, manta ray, whale (converted OBJ → .glb, `k/q/`) |
+| Stylized Nature MegaKit (free Standard version) | https://quaternius.com/packs/stylizednaturemegakit.html | Quaternius | CC0 | roadside trees, pines, twisted trees, and the grass, flower, fern, bush, clover and mushroom cover along the verges (glTF → .glb with 512 px WebP textures, `k/qn/`) |
+| Grass004, Ground054, Ground080, Asphalt033, Concrete049, Rock064, Snow015, Lava004 | https://ambientcg.com | ambientCG (Lennart Demes) | CC0 | planet ground textures, shrunk to 512 px and turned grey in game (`models/tex/`) |
+| RobotExpressive (animated) | https://github.com/mrdoob/three.js/tree/r169/examples/models/gltf/RobotExpressive | Tomás Laulhé (Quaternius), expressions by Don McCurdy | CC0 | the Clankers in the Garden, recoloured per Clanker (`models/clanker/robot.glb`) |
+
+
+Downloaded, not used yet (all CC0): Kenney Furniture Kit, Holiday Kit, Toy Car Kit;
+Quaternius Stylized Nature MegaKit, Downtown City MegaKit, Cars, Modular Street, Farm Buildings, Spaceships, Dinosaurs, Textured Trees (https://quaternius.itch.io).
+
+When an asset goes in, add its row here in the same change.

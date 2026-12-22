@@ -1,0 +1,255 @@
+/* PARTY MODE. Sits on top of the whole game. Shares the look of style.css:
+   chunky ink outlines, hard drop shadows, rounded pills, 'Lilita One' for display and 'Fredoka' for text. */
+
+.party-root {
+  --p-ink: var(--ink, #2b1f45); --p-paper: var(--paper, #fffaf0); --p-lemon: var(--lemon, #ffe04a);
+  --p-lime: var(--lime, #a6f03c); --p-pink: var(--pink, #ff3e9a);
+  --p-sat: env(safe-area-inset-top, 0px); --p-sab: env(safe-area-inset-bottom, 0px);
+  --p-sal: env(safe-area-inset-left, 0px); --p-sar: env(safe-area-inset-right, 0px);
+  --pad-h: clamp(84px, 13.5vh, 118px); --pad-w: min(calc(50vw - 15px), 230px);
+  --band: calc(var(--pad-h) + 26px);
+  --field-top: calc(var(--p-sat) + 12px); --field-bottom: calc(var(--p-sab) + var(--band)); --field-side: 0px;
+  --bg: #56b6ff;
+  position: absolute; inset: 0; z-index: 60; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; color: var(--p-ink);
+  background: radial-gradient(circle at 50% 35%, #7fd0ff, #3a8fe8 70%);
+}
+.party-root[hidden] { display: none !important; }
+/* :where() keeps these resets weak, so every class below can override them. */
+:where(.party-root) *, :where(.party-root) *::before, :where(.party-root) *::after { box-sizing: border-box; }
+:where(.party-root) p { margin: 0; }
+:where(.party-root) button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+/* With 3 or 4 players the top edge holds two more buttons. */
+.party-root.n3, .party-root.n4 { --field-top: calc(var(--p-sat) + var(--band)); }
+
+/* Each mini-game has its own picnic-cloth colour: party.js sets --bg from the game's `bg`. */
+.party-root.in-game {
+  background-color: var(--bg);
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, .11) 50%, transparent 50%), linear-gradient(rgba(255, 255, 255, .11) 50%, transparent 50%);
+  background-size: 52px 52px;
+}
+
+.party-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; will-change: transform; }
+.party-field { position: absolute; left: var(--field-side); right: var(--field-side); top: var(--field-top); bottom: var(--field-bottom); pointer-events: none; z-index: 2; }
+
+/* ---------- thin timer bar, one for each side of the phone ---------- */
+.party-timer { position: absolute; left: 14px; right: 14px; height: 11px; display: none; overflow: hidden; border: 2.5px solid var(--p-ink); border-radius: 99px; background: rgba(43, 31, 69, .4); }
+.party-timer.near { bottom: -5px; }
+.party-timer.far { top: -5px; }
+.party-timer i { display: block; height: 100%; background: linear-gradient(var(--p-lemon), var(--p-lime)); transform-origin: left center; will-change: transform; }
+.party-timer.far i { transform-origin: right center; }
+.party-root.hurry .party-timer i { background: linear-gradient(#ffb06a, #ff4b2b); }
+.party-root[data-phase="countdown"] .party-timer.near, .party-root[data-phase="play"] .party-timer.near, .party-root[data-phase="finish"] .party-timer.near { display: block; }
+.party-root.n3[data-phase="countdown"] .party-timer.far, .party-root.n3[data-phase="play"] .party-timer.far, .party-root.n3[data-phase="finish"] .party-timer.far,
+.party-root.n4[data-phase="countdown"] .party-timer.far, .party-root.n4[data-phase="play"] .party-timer.far, .party-root.n4[data-phase="finish"] .party-timer.far { display: block; }
+
+/* ---------- 3, 2, 1, GO! ---------- */
+.party-banner { position: absolute; left: 50%; top: 50%; translate: -50% -50%; opacity: 0; pointer-events: none; white-space: nowrap; line-height: 1;
+  font-family: 'Lilita One', sans-serif; font-size: clamp(90px, 34vw, 170px); color: var(--p-lemon); -webkit-text-stroke: 16px var(--p-ink); paint-order: stroke fill; }
+.party-banner.flip { display: none; rotate: 180deg; }
+.party-root.n3 .party-banner, .party-root.n4 .party-banner { top: 70%; font-size: clamp(70px, 24vw, 130px); }
+.party-root.n3 .party-banner.flip, .party-root.n4 .party-banner.flip { display: block; top: 30%; }
+.party-banner.on.count { animation: party-count .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.party-banner.on.go { color: #fff; animation: party-go 1.15s cubic-bezier(.2, 1.4, .4, 1) both; }
+.party-root .party-banner.long { font-size: clamp(38px, 12.5vw, 84px); -webkit-text-stroke-width: 11px; }
+@keyframes party-count { 0% { opacity: 0; scale: 2.3; } 28% { opacity: 1; scale: 1; } 78% { opacity: 1; scale: .94; } 100% { opacity: 0; scale: .7; } }
+@keyframes party-go { 0% { opacity: 0; scale: .2; } 18% { opacity: 1; scale: 1.22; } 32% { scale: 1; } 72% { opacity: 1; scale: 1.04; } 100% { opacity: 0; scale: 1.5; } }
+
+/* ---------- the big buttons: one per player, one per corner ---------- */
+.party-pad { position: absolute; z-index: 3; width: var(--pad-w); height: var(--pad-h); display: none;
+  grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; column-gap: 8px; row-gap: 3px; align-items: center; padding: 8px 10px 9px;
+  border: 4px solid var(--p-ink); border-radius: 28px; box-shadow: 0 7px 0 var(--p-ink);
+  background: linear-gradient(rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 60%), var(--c);
+  touch-action: none; cursor: pointer; transition: translate .05s, box-shadow .05s, filter .15s; }
+.party-pad.p1 { left: calc(10px + var(--p-sal)); bottom: calc(14px + var(--p-sab)); }
+.party-pad.p2 { right: calc(10px + var(--p-sar)); bottom: calc(14px + var(--p-sab)); }
+/* The far-side players read their buttons from the other end of the phone. */
+.party-pad.p3 { left: calc(10px + var(--p-sal)); top: calc(14px + var(--p-sat)); rotate: 180deg; }
+.party-pad.p4 { right: calc(10px + var(--p-sar)); top: calc(14px + var(--p-sat)); rotate: 180deg; }
+.party-root.in-game .party-pad { display: grid; }
+.party-root.n2 .party-pad.p3, .party-root.n2 .party-pad.p4, .party-root.n3 .party-pad.p4 { display: none; }
+.party-pad.down { translate: 0 6px; box-shadow: 0 1px 0 var(--p-ink); }
+.party-pad.p3.down, .party-pad.p4.down { translate: 0 -6px; }
+.party-pad * { pointer-events: none; }
+.pad-face { display: grid; place-items: center; }
+.pad-face canvas { display: block; }
+.pad-verb { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: clamp(20px, 6.2vw, 30px); line-height: 1; color: #fff; -webkit-text-stroke: 6px var(--p-ink); paint-order: stroke fill; white-space: nowrap; }
+.pad-info { grid-column: 1 / -1; justify-self: center; font-size: 13px; line-height: 1.25; padding: 1px 10px; border-radius: 99px; background: rgba(255, 255, 255, .78); border: 2px solid var(--p-ink); white-space: nowrap; }
+.pad-tick { position: absolute; right: -8px; top: -10px; width: 30px; height: 30px; display: none; place-items: center; border-radius: 50%; border: 3px solid var(--p-ink); background: var(--p-lime); font-style: normal; font-size: 16px; animation: party-pop .3s cubic-bezier(.2, 2, .4, 1) both; }
+.party-pad.ready .pad-tick { display: grid; }
+.party-pad.is-dim { filter: saturate(.5) brightness(.9); }
+.party-pad.is-dim .pad-verb { opacity: .5; }
+.party-pad.is-hot { animation: party-hot .32s ease-in-out infinite alternate; }
+.party-pad.is-warn { box-shadow: 0 7px 0 var(--p-ink), 0 0 0 6px var(--p-lemon); }
+.party-pad.is-stop { filter: grayscale(.85) brightness(.85); box-shadow: 0 7px 0 var(--p-ink), 0 0 0 6px #ff4b2b; }
+@keyframes party-hot { from { box-shadow: 0 7px 0 var(--p-ink), 0 0 0 3px var(--p-lemon); } to { box-shadow: 0 7px 0 var(--p-ink), 0 0 0 9px #ff4b2b; } }
+
+.party-pause { position: absolute; z-index: 4; left: calc(5px + var(--p-sal)); top: 50%; translate: 0 -50%; width: 30px; height: 30px; padding: 0; display: none;
+  border: 3px solid var(--p-ink); border-radius: 50%; background: rgba(255, 255, 255, .8); opacity: .7; font-family: 'Lilita One', sans-serif; font-size: 12px; letter-spacing: 1px; }
+.party-root[data-phase="mission"] .party-pause, .party-root[data-phase="countdown"] .party-pause, .party-root[data-phase="play"] .party-pause { display: block; }
+
+/* ---------- full-screen layers ---------- */
+.party-layer { position: absolute; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: calc(14px + var(--p-sat)) calc(16px + var(--p-sar)) calc(16px + var(--p-sab)) calc(16px + var(--p-sal)); }
+.party-layer.in-field { left: var(--field-side); right: var(--field-side); top: var(--field-top); bottom: var(--field-bottom); padding: 18px 14px; pointer-events: none; }
+.party-root[data-phase="setup"] .party-setup, .party-root[data-phase="draw"] .party-draw, .party-root[data-phase="mission"] .party-mission,
+.party-root[data-phase="standings"] .party-standings, .party-root[data-phase="podium"] .party-podium { display: flex; }
+.party-paused { z-index: 8; background: rgba(27, 18, 58, .66); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.party-root.is-paused .party-paused { display: flex; }
+
+.party-title { font-family: 'Lilita One', sans-serif; font-size: clamp(42px, 13.5vw, 68px); line-height: 1; text-align: center; color: #fff; -webkit-text-stroke: 11px var(--p-ink); paint-order: stroke fill;
+  filter: drop-shadow(0 6px 0 var(--p-ink)); rotate: -2deg; animation: party-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.party-title.small { font-size: clamp(28px, 8.5vw, 44px); -webkit-text-stroke-width: 9px; min-height: 1.1em; }
+.party-tag { font-size: 16px; color: #fff; text-shadow: 0 2px 0 var(--p-ink), 0 0 8px rgba(0, 0, 0, .35); text-align: center; }
+.party-kicker { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .72; text-align: center; }
+.party-kicker.light { color: #fff; opacity: 1; font-size: 15px; text-shadow: 0 2px 0 var(--p-ink); }
+.party-ribbon { font-family: 'Lilita One', sans-serif; font-size: clamp(26px, 8vw, 36px); line-height: 1.15; color: #fff; white-space: nowrap; text-shadow: 0 3px 0 rgba(0, 0, 0, .2);
+  background: linear-gradient(#ff5fae, #e0267c); border: 4px solid var(--p-ink); border-radius: 16px; padding: 3px 22px 5px; box-shadow: 0 6px 0 var(--p-ink); rotate: -2deg; }
+.party-sheet { width: 100%; max-width: 400px; max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 14px 12px; pointer-events: auto;
+  background: var(--p-paper); border: 5px solid var(--p-ink); border-radius: 26px; box-shadow: 0 8px 0 var(--p-ink); animation: party-sheet-in .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.party-sheet > .party-ribbon:first-child { margin-top: -34px; }
+.party-card { width: min(100%, 380px); display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--p-paper); border: 4px solid var(--p-ink); border-radius: 22px; box-shadow: 0 6px 0 var(--p-ink); }
+@keyframes party-pop { from { scale: .3; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes party-sheet-in { from { translate: 0 40px; scale: .9; opacity: 0; } to { translate: 0 0; scale: 1; opacity: 1; } }
+
+.party-btn { min-width: 150px; padding: 12px 22px; border: 4px solid var(--p-ink); border-radius: 18px; background: #fff; box-shadow: 0 6px 0 var(--p-ink);
+  font-family: 'Lilita One', sans-serif; font-size: 22px; transition: translate .06s, box-shadow .06s; }
+.party-btn:active { translate: 0 5px; box-shadow: 0 1px 0 var(--p-ink); }
+.party-btn.primary { background: linear-gradient(#d6ff5a, #7fdc22); }
+.party-btn.huge { font-size: 36px; padding: 13px 34px 12px; border-radius: 26px; min-width: min(78vw, 320px); line-height: 1; animation: party-breathe 1.4s ease-in-out infinite; }
+.party-btn.small { min-width: 0; font-size: 16px; padding: 7px 14px; border-width: 3px; border-radius: 14px; box-shadow: 0 4px 0 var(--p-ink); }
+.party-btn.ghost { background: transparent; border-color: currentColor; box-shadow: none; opacity: .85; }
+.party-setup .party-btn.ghost { color: #fff; }
+@keyframes party-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.04; } }
+
+/* ---------- setup ---------- */
+.party-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: 'Lilita One', sans-serif; font-size: 22px; }
+.party-seg { display: flex; gap: 8px; }
+.party-seg button { width: 58px; height: 48px; padding: 0; border: 3px solid var(--p-ink); border-radius: 16px; background: #fff; box-shadow: 0 5px 0 var(--p-ink); font-family: 'Lilita One', sans-serif; font-size: 24px; transition: translate .06s, box-shadow .06s; }
+.party-seg button.on { background: var(--p-lemon); translate: 0 3px; box-shadow: 0 2px 0 var(--p-ink); }
+.party-phone { position: relative; align-self: center; width: 156px; height: 196px; display: grid; place-items: center; border: 4px solid var(--p-ink); border-radius: 26px; background: #e6def6; }
+.party-phone em { font-style: normal; font-size: 12px; line-height: 1.3; text-align: center; opacity: .75; }
+.party-phone .seat { position: absolute; width: 56px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid var(--p-ink); border-radius: 16px; background: var(--c); font-style: normal; transition: opacity .15s, background-color .15s; }
+.party-phone .seat b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 12px; line-height: 1; margin-top: -2px; }
+.party-phone .seat.p1 { left: 8px; bottom: 8px; }
+.party-phone .seat.p2 { right: 8px; bottom: 8px; }
+.party-phone .seat.p3 { left: 8px; top: 8px; rotate: 180deg; }
+.party-phone .seat.p4 { right: 8px; top: 8px; rotate: 180deg; }
+.party-phone .seat.off { background: transparent; border-style: dashed; opacity: .4; }
+.party-phone .seat.off canvas { visibility: hidden; }
+
+/* ---------- card draw ---------- */
+.party-cards { width: min(100%, 350px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; perspective: 900px; margin-top: 8px; }
+.party-pick { position: relative; aspect-ratio: 3 / 4; transition: scale .12s, translate .12s; }
+.pick-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3, 1.4, .5, 1); }
+.party-pick.flip .pick-in { transform: rotateY(180deg); }
+.pick-back, .pick-front { position: absolute; inset: 0; display: grid; place-items: center; border: 4px solid var(--p-ink); border-radius: 16px; box-shadow: 0 5px 0 var(--p-ink); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.pick-back { background: repeating-linear-gradient(45deg, #ff5fae 0 12px, #e0267c 12px 24px); font-family: 'Lilita One', sans-serif; font-size: 46px; color: #fff; -webkit-text-stroke: 7px var(--p-ink); paint-order: stroke fill; }
+.pick-front { transform: rotateY(180deg); align-content: center; gap: 4px; padding: 6px 4px; background: var(--p-paper); text-align: center; }
+.pick-front canvas { width: 100%; height: auto; display: block; border: 3px solid var(--p-ink); border-radius: 10px; }
+.pick-front b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: clamp(13px, 4vw, 16px); line-height: 1.05; }
+.party-pick.cur { scale: 1.12; translate: 0 -4px; z-index: 2; }
+.party-pick.cur .pick-back { background: repeating-linear-gradient(45deg, #ffe04a 0 12px, #ffc928 12px 24px); }
+.party-pick.used { opacity: .4; filter: grayscale(.8); scale: .94; }
+
+/* ---------- mission card ---------- */
+.mission-far { display: none; width: 100%; padding-top: 6px; border-top: 3px dashed #d9d2ea; rotate: 180deg; font-family: 'Lilita One', sans-serif; font-size: 15px; line-height: 1.2; text-align: center; }
+.party-root.n3 .mission-far, .party-root.n4 .mission-far { display: block; }
+.mission-demo { width: 180px; height: 120px; flex: none; border: 3px solid var(--p-ink); border-radius: 16px; background: var(--bg); }
+.mission-rule { font-family: 'Lilita One', sans-serif; font-size: clamp(20px, 6.2vw, 26px); line-height: 1.15; text-align: center; }
+.party-ready { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; opacity: .9; text-align: center; }
+.party-dots { display: flex; gap: 5px; }
+.party-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--p-ink); background: #fff; transition: scale .2s cubic-bezier(.2, 2.4, .4, 1), background-color .1s; }
+.party-dots i.on { background: var(--c); scale: 1.2; }
+.party-wait { width: 100%; height: 9px; flex: none; overflow: hidden; border: 2px solid var(--p-ink); border-radius: 99px; background: #e6def6; }
+.party-wait i { display: block; height: 100%; background: var(--p-pink); transform-origin: left center; }
+
+/* ---------- standings ---------- */
+.st-rows { position: relative; width: 100%; --row-h: 48px; height: calc(var(--rows, 4) * var(--row-h)); margin-top: 8px; flex: none; }
+.st-row { position: absolute; left: 0; right: 0; top: 0; height: var(--row-h); display: grid; grid-template-columns: 28px 1fr 30px 36px; grid-template-rows: 30px 14px; column-gap: 6px; align-items: center;
+  translate: 0 calc(var(--slot, 0) * var(--row-h)); transition: translate .5s cubic-bezier(.2, 1.4, .4, 1); }
+.st-row.lead { z-index: 2; }
+.st-name { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 18px; }
+.st-track { position: relative; height: 24px; border: 3px solid var(--p-ink); border-radius: 99px; background: #e6def6; }
+.st-fill { position: absolute; left: -3px; top: -3px; bottom: -3px; min-width: 38px; border: 3px solid var(--p-ink); border-radius: 99px;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .28) 0 8px, rgba(255, 255, 255, 0) 8px 16px), var(--c); transition: width .8s cubic-bezier(.3, 1.6, .5, 1); }
+.st-face { position: absolute; right: -8px; top: 50%; translate: 0 -50%; width: 34px; height: 34px; }
+.st-row.grow .st-face { animation: party-wiggle .16s ease-in-out infinite alternate; }
+.st-crown { position: absolute; right: -4px; top: -24px; font-style: normal; font-size: 20px; line-height: 1; rotate: 14deg; opacity: 0; translate: 0 -26px; transition: translate .4s cubic-bezier(.3, 2, .5, 1), opacity .15s; }
+.st-row.lead .st-crown { opacity: 1; translate: 0 0; }
+.st-total { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 23px; text-align: right; }
+.st-plus { font-family: 'Lilita One', sans-serif; font-size: 15px; line-height: 1; text-align: center; padding: 4px 0; border-radius: 99px; color: #fff; background: var(--p-ink); scale: 0; transition: scale .3s cubic-bezier(.2, 2.2, .4, 1); }
+.st-plus.show { scale: 1; }
+.st-note { grid-column: 2; font-size: 11px; line-height: 1; opacity: .7; padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-kind { min-height: 20px; font-size: 14px; line-height: 1.3; text-align: center; opacity: 0; translate: 0 6px; transition: opacity .3s, translate .3s; }
+.st-kind.show { opacity: 1; translate: 0 0; }
+@keyframes party-wiggle { from { rotate: -14deg; } to { rotate: 14deg; } }
+
+/* ---------- podium ---------- */
+.pod-stage { width: min(100%, 380px); height: 282px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.pod-col { flex: 1; max-width: 88px; display: flex; flex-direction: column; align-items: center; }
+.pod-face { position: relative; width: 64px; height: 64px; margin-bottom: -4px; scale: 0; animation: party-hop .5s cubic-bezier(.2, 1.9, .4, 1) calc(var(--d) + .3s) forwards; }
+.pod-crown { position: absolute; left: 50%; top: -26px; translate: -50% -40px; font-style: normal; font-size: 32px; line-height: 1; opacity: 0; display: none; }
+.pod-col.first .pod-crown { display: block; animation: party-crown .45s cubic-bezier(.3, 1.8, .5, 1) 1.95s forwards; }
+.pod-block { width: 100%; height: var(--h); display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 4px; overflow: hidden; border: 4px solid var(--p-ink); border-bottom-width: 0; border-radius: 14px 14px 0 0;
+  background: linear-gradient(rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 70%), var(--c); transform-origin: center bottom; scale: 1 0; animation: party-rise .45s cubic-bezier(.2, 1.5, .4, 1) var(--d) forwards; }
+.pod-block b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 32px; line-height: 1; color: #fff; -webkit-text-stroke: 6px var(--p-ink); paint-order: stroke fill; }
+.pod-block small { font-size: 11px; line-height: 1.2; padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, .8); white-space: nowrap; }
+.pod-col strong { width: 100%; padding: 3px 0 4px; text-align: center; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 18px; color: #fff; background: var(--p-ink); border-radius: 0 0 12px 12px; }
+.pod-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; opacity: 0; pointer-events: none; translate: 0 20px; transition: opacity .3s, translate .3s cubic-bezier(.2, 1.6, .4, 1); }
+.pod-actions.on { opacity: 1; pointer-events: auto; translate: 0 0; }
+.pod-actions .party-btn { min-width: 0; padding: 12px 18px; }
+@keyframes party-rise { to { scale: 1 1; } }
+@keyframes party-hop { 0% { scale: 0; translate: 0 -60px; } 100% { scale: 1; translate: 0 0; } }
+@keyframes party-crown { to { opacity: 1; translate: -50% 0; } }
+
+/* ---------- wide windows: buttons stay in the corners, the field uses the full height between them ---------- */
+@media (min-aspect-ratio: 11/10) {
+  .party-root, .party-root.n3, .party-root.n4 {
+    --pad-w: min(24vw, 200px); --field-side: calc(var(--pad-w) + 26px);
+    --field-top: calc(var(--p-sat) + 14px); --field-bottom: calc(var(--p-sab) + 14px);
+  }
+}
+@media (max-height: 640px) {
+  .party-layer { gap: 8px; }
+  .party-phone { width: 124px; height: 132px; }
+  .party-phone em { display: none; }
+  .party-phone .seat { width: 50px; height: 50px; }
+  .party-phone .seat b { display: none; }
+  .party-btn.huge { font-size: 30px; padding: 10px 30px; }
+  .party-cards { width: min(100%, 290px); }
+  .pod-stage { height: 240px; }
+}
+/* small phones: squeeze the mission card and the standings so they fit between the buttons */
+@media (max-height: 700px) and (max-aspect-ratio: 11/10) {
+  .party-layer.in-field { padding: 10px 12px; }
+  .party-sheet { gap: 5px; padding: 10px 12px 9px; }
+  .party-sheet > .party-ribbon:first-child { margin-top: -28px; }
+  .party-ribbon { font-size: 24px; }
+  .mission-demo { width: 132px; height: 88px; }
+  .mission-far { font-size: 13px; padding-top: 4px; }
+  .mission-rule { font-size: 19px; }
+  .party-ready { font-size: 12px; }
+  .party-dots i { width: 14px; height: 14px; }
+  .st-rows { --row-h: 39px; margin-top: 12px; }
+  .st-row { grid-template-rows: 28px 11px; }
+  .st-kind { font-size: 13px; min-height: 17px; }
+  .party-standings .party-btn.small { padding: 4px 12px; font-size: 14px; }
+}
+@media (max-height: 480px) {
+  .party-sheet { gap: 5px; padding: 10px 12px 8px; }
+  .party-sheet > .party-ribbon:first-child { margin-top: -26px; }
+  .party-ribbon { font-size: 22px; }
+  .mission-demo { width: 120px; height: 80px; }
+  .st-rows { --row-h: 36px; }
+  .st-row { grid-template-rows: 30px 0; }
+  .st-note { display: none; }
+  .party-title { font-size: 34px; }
+  .party-phone { display: none; }
+  .party-cards { width: min(100%, 230px); gap: 8px; }
+  .pod-stage { height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-btn.huge, .party-pad.is-hot, .st-row.grow .st-face { animation: none; }
+}

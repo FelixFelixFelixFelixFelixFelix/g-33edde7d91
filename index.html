@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gluggable Chad</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#56b6ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/art/icon-192.png">
+<link rel="apple-touch-icon" href="assets/art/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="party.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div id="fx"></div>
+  <div id="chonk"></div>
+  <div id="flash"></div>
+
+  <!-- Boot -->
+  <section id="boot" class="screen solid on">
+    <div class="studio"><img class="studio-logo" src="assets/art/godly-games-logo.jpg" alt="Godly Games" draggable="false"></div>
+    <div class="loadbar"><i id="loadfill"></i></div>
+  </section>
+
+  <!-- Title -->
+  <section id="title" class="screen art">
+    <div id="logo" class="logo wordlogo"><span class="w1">GLUGGABLE</span><br>CHAD!</div>
+    <div class="tap-play">TAP TO PLAY</div>
+    <div class="foot">Roll it. Glug it. Get HUGE! · © 2026 Godly Games</div>
+  </section>
+
+  <!-- Comic -->
+  <section id="comic" class="screen solid dark">
+    <div class="panel"><img id="comic-img" alt="" draggable="false"><div id="comic-card" class="citycard"><span id="comic-emoji"></span><b id="comic-title"></b></div></div>
+    <p id="comic-cap" class="caption"></p>
+    <div class="row"><button id="comic-skip" class="btn ghost small">Skip</button><button id="comic-next" class="btn primary">Next ▸</button></div>
+  </section>
+
+  <!-- Home / den -->
+  <section id="home" class="screen pass">
+    <div class="topbar">
+      <button class="chip" data-open="settings" aria-label="Settings">⚙️</button>
+      <div class="spacer"></div>
+      <div class="chip" data-open="daily"><span>🔥</span><b id="home-streak">0</b></div>
+      <div class="chip"><span>🔑</span><b id="home-keys">0</b><small>/3</small></div>
+      <div class="chip"><span>🪙</span><b id="home-coins">0</b></div>
+    </div>
+    <div class="growth card">
+      <div class="growth-head"><b id="home-form">Gobling</b><span id="home-stage">Stage 1</span></div>
+      <div class="bar"><i id="home-growth"></i><em id="home-growth-txt"></em></div>
+      <div class="diet" id="home-diet"></div>
+    </div>
+    <div class="pet-hint" id="pet-hint">tap Chad!</div>
+    <div class="home-bottom">
+      <div class="dock" id="dock2"><button class="round" id="garden-btn"><span>🌱</span><small>Garden</small></button><button class="round" data-open="power"><span>⚡</span><small>Power Up</small></button><button class="round" data-open="modes" id="modes-btn"><span>🎮</span><small>Games</small></button><button class="round" id="free-home"><span>🌍</span><small>Free Roam</small></button><button class="round" id="story-btn"><span>📜</span><small>Story</small></button><button class="round" data-open="cards"><span>📮</span><small>Postcards</small></button></div>
+      <div class="dock">
+        <button class="round" data-open="balls" id="balls-btn"><span>🔮</span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
+        <button class="round" data-open="hats"><span>🎩</span><small>Hats</small></button>
+        <button class="round" data-open="album"><span>📖</span><small>Glugpedia</small></button>
+        <button class="round" data-open="map"><span>🗺️</span><small>Map</small></button>
+        <button class="round" data-open="secrets"><span>⭐</span><small>Secrets</small></button>
+        <button class="round" data-open="daily" id="daily-btn"><span>🎁</span><small>Daily</small><i class="badge" id="daily-badge">!</i></button>
+      </div>
+      <button id="play" class="btn primary huge"><span id="play-label">PLAY</span><small id="play-sub">Level 1</small></button>
+      <div class="jar" id="home-jar"></div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" class="screen pass">
+    <div class="topbar">
+      <button class="chip" id="pause-btn" aria-label="Pause">⏸</button>
+      <button class="chip" id="rec-btn" aria-label="Record a clip">⏺</button>
+      <div class="levelpill"><b id="hud-level">1</b><div class="bar thin"><i id="hud-prog"></i></div></div>
+      <div class="chip"><span>💎</span><b id="hud-gems">0</b></div>
+      <div class="chip"><span>🔑</span><b id="hud-keys">0</b></div>
+    </div>
+    <div id="hud-power" class="powerchip"></div>
+    <div id="hud-task" class="taskpill"></div>
+    <div id="hud-ruler" class="rulerpill"></div>
+    <div id="hud-speed" class="speedo"><b>0</b><small>km/h</small></div>
+    <button id="fast-btn" class="fastbtn" aria-label="Hold to go faster">⚡<small>HOLD</small></button>
+    <div id="hud-attempt" class="attempt"></div>
+    <div id="hud-grumps" class="grumps"></div>
+    <div id="aim-hint" class="hint"><div class="hand">👆</div><b>PULL BACK &amp; LET GO</b></div>
+    <div id="steer-hint" class="hint low"><div class="hand slide">👆</div><b>DRAG TO STEER</b></div>
+    <div id="tap-hint" class="hint tap"><b>TAP!</b></div>
+  </section>
+
+  <!-- Pause -->
+  <section id="pause" class="screen modal">
+    <div class="sheet">
+      <h2>Paused</h2>
+      <button class="btn primary" id="resume">Resume</button>
+      <button class="btn" id="retry">Restart level</button>
+      <button class="btn" id="quit">Back to den</button>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section id="result" class="screen modal clear">
+    <div class="sheet result">
+      <div class="ribbon" id="res-title">DELICIOUS!</div>
+      <div class="meal" id="res-meal"></div>
+      <div class="stars" id="res-stars"><span>★</span><span>★</span><span>★</span></div>
+      <div class="stat-row"><div class="stat"><small>Glugged</small><b id="res-grumps">0/0</b></div><div class="stat"><small>Size</small><b id="res-chonk">0</b></div><div class="stat"><small>Coins</small><b id="res-coins">+0</b></div></div>
+      <div class="res-rows" id="res-rows"></div>
+      <div class="growth small"><div class="growth-head"><b id="res-form"></b><span id="res-next"></span></div><div class="bar"><i id="res-growth"></i></div></div>
+      <div class="keys" id="res-keys"></div>
+      <div class="unlock" id="res-unlock"></div>
+      <div class="jar" id="res-jar"></div>
+      <button class="btn primary huge" id="res-next-btn">NEXT ▸</button>
+      <div class="row"><button class="btn small" id="res-replay">↻ Replay</button><button class="btn small" id="res-share">Share</button><button class="btn small" id="res-home">Home</button></div>
+    </div>
+  </section>
+
+  <!-- Evolve -->
+  <section id="evolve" class="screen pass evolve">
+    <div class="ev-top"><div class="ribbon" id="ev-title">What's happening?!</div></div>
+    <div class="ev-bottom"><div class="sheet"><h2 id="ev-name"></h2><p id="ev-desc"></p><p id="ev-perk" class="perk"></p><button class="btn primary" id="ev-ok">Awesome!</button></div></div>
+  </section>
+
+  <!-- Treasure vault (3 keys) -->
+  <section id="fridge" class="screen vault">
+    <div class="vault-wall"></div><div class="vault-glow"></div>
+    <div class="vault-door" id="vault-door"><svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs><radialGradient id="vg1" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".55" stop-color="#aab4c6"/><stop offset="1" stop-color="#636e86"/></radialGradient>
+      <radialGradient id="vg2" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#d9e0ec"/><stop offset="1" stop-color="#7d889f"/></radialGradient></defs>
+      <circle cx="100" cy="100" r="94" fill="url(#vg1)" stroke="#2b1f45" stroke-width="6"/>
+      <circle cx="100" cy="100" r="76" fill="url(#vg2)" stroke="#2b1f45" stroke-width="5"/>
+      <g id="vault-bolts" fill="#e9eef7" stroke="#2b1f45" stroke-width="3"></g>
+      <g id="vault-wheel" stroke="#2b1f45" stroke-width="5" stroke-linecap="round"><g stroke="#ffd23f" stroke-width="9"><path d="M100 100 L100 40M100 100 L100 160M100 100 L40 100M100 100 L160 100M100 100 L58 58M100 100 L142 142M100 100 L142 58M100 100 L58 142"/></g>
+        <circle cx="100" cy="100" r="22" fill="#ffd23f"/><circle cx="100" cy="100" r="9" fill="#a8672f"/></g>
+    </svg></div>
+    <div class="ribbon">TREASURE VAULT</div>
+    <p id="fridge-sub">Pick 3 chests</p>
+    <div class="vault-grid" id="fridge-grid"></div>
+    <div class="vault-floor"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="btn primary" id="fridge-done" disabled>Continue</button>
+  </section>
+
+  <!-- Panels -->
+  <section id="balls" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Balls</h2><button class="x" data-close>✕</button></div><p class="sub" id="balls-sub"></p><div class="grid3" id="balls-grid"></div></div></section>
+  <section id="hats" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Hats</h2><div class="chip"><span>🪙</span><b id="hats-coins">0</b></div><button class="x" data-close>✕</button></div><div class="grid3" id="hats-grid"></div></div></section>
+  <section id="album" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Glugpedia</h2><b id="album-count"></b><button class="x" data-close>✕</button></div><p class="sub">Everything the orb has ever glugged. Grow bigger to find the rest.</p><div class="grid3" id="album-grid"></div><button class="btn" id="new-egg" hidden>🥚 Hatch a new egg</button></div></section>
+  <section id="cards" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Postcards</h2><b id="cards-count"></b><button class="x" data-close>✕</button></div><p class="sub">Glug a city's landmark to collect its postcard. Tap one to see its story again.</p><div class="grid3" id="cards-grid"></div></div></section>
+  <section id="map" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Map</h2><b id="map-stars"></b><button class="x" data-close>✕</button></div><div id="map-list" class="maplist"></div></div></section>
+  <section id="power" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Power Up</h2><div class="chip"><span>🪙</span><b id="power-coins">0</b></div><button class="x" data-close>✕</button></div><p class="sub">Small boosts that last forever. There is always a next one.</p><div id="power-list" class="list"></div></div></section>
+  <section id="garden" class="screen pass"><div class="garden-top"><button class="btn small" id="garden-back">◂ Home</button><div class="chip"><span>🪙</span><b id="garden-coins">0</b></div></div><div id="garden-count" class="garden-count"></div><div class="garden-panel" id="garden-panel"></div></section>
+  <section id="modes" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>More Games</h2><button class="x" data-close>✕</button></div><div id="modes-list" class="list"></div></div></section>
+  <section id="gauntlet" class="screen modal clear">
+    <div class="sheet result">
+      <div class="ribbon" id="ga-title">FORT GAUNTLET</div>
+      <div class="meal" id="ga-sub"></div>
+      <div class="ga-forts" id="ga-forts"></div>
+      <div class="stat-row"><div class="stat"><small>This fort</small><b id="ga-round">+0</b></div><div class="stat"><small>In the pot</small><b id="ga-pot">0</b></div></div>
+      <div class="jar" id="ga-note"></div>
+      <button class="btn primary huge" id="ga-go">KEEP GOING ▸</button>
+      <button class="btn" id="ga-bank">Bank it</button>
+    </div>
+  </section>
+  <section id="secrets" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Golden Finds</h2><b id="secrets-count"></b><button class="x" data-close>✕</button></div><p class="sub">Hidden all over the game. Find 3 for a crown. Find them all for a legend.</p><div id="secrets-list" class="list"></div></div></section>
+  <section id="daily" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Daily</h2><div class="chip"><span>🔥</span><b id="dl-streak">0</b></div><div class="chip"><span>🧊</span><b id="dl-freeze">0</b></div><button class="x" data-close>✕</button></div>
+    <div class="list" id="daily-list">
+      <div class="dl-card"><h3>🎁 Daily gift</h3><p class="sub" id="daily-sub"></p><div class="grid7" id="daily-grid"></div><button class="btn primary small" id="daily-claim">Claim</button></div>
+      <div class="dl-card"><h3 id="ev-name2">Event</h3><p class="sub" id="ev-sub"></p><div class="bar"><i id="ev-bar"></i></div><div class="ev-track" id="ev-track"></div><button class="btn primary small" id="ev-claim">Claim</button></div>
+      <div class="dl-card"><h3>🎯 Today's missions</h3><div id="dl-missions" class="dl-missions"></div><button class="btn primary small" id="dl-chest">Open the chest</button></div>
+      <div class="dl-card"><h3>🔤 Letter hunt</h3><div class="dl-word" id="dl-word"></div><p class="sub" id="dl-word-sub"></p></div>
+      <div class="dl-card"><h3>🎡 Lucky spin</h3><div class="wheel-wrap"><div class="wheel" id="dl-wheel"></div><div class="wheel-pin">▼</div></div><button class="btn primary small" id="dl-spin">Spin!</button></div>
+      <div class="dl-card"><h3>⭐ Chad's rank</h3><div class="growth-head"><b id="dl-rank"></b><span id="dl-rank-n"></span></div><div class="bar"><i id="dl-rank-bar"></i></div></div>
+      <div class="dl-card"><h3>🧊 Streak freeze</h3><p class="sub">Miss a day and a freeze keeps your streak going. You can hold 2.</p><button class="btn small" id="dl-buy">Buy · 🪙 300</button></div>
+    </div></div></section>
+  <section id="settings" class="screen modal"><div class="sheet"><div class="sheet-head"><h2>Settings</h2><button class="x" data-close>✕</button></div>
+    <label class="toggle"><span>Sound effects</span><input type="checkbox" id="set-sfx"></label>
+    <label class="toggle"><span>Music</span><input type="checkbox" id="set-music"></label>
+    <label class="toggle slider"><span>Music volume</span><input type="range" min="0" max="100" step="5" id="vol-music"></label>
+    <label class="toggle slider"><span>Sound volume</span><input type="range" min="0" max="100" step="5" id="vol-sfx"></label>
+    <label class="toggle"><span>Vibration</span><input type="checkbox" id="set-haptics"></label>
+    <label class="toggle"><span>Reduce motion</span><input type="checkbox" id="set-calm"></label>
+    <button class="btn primary" id="free-btn">🌍 Free Roam</button>
+    <button class="btn" id="credits-btn">Credits</button>
+    <button class="btn" id="report-btn">📋 Share test report</button>
+    <button class="btn ghost small" id="reset-btn">Reset progress</button>
+    <p class="stats" id="set-stats"></p>
+  </div></section>
+  <section id="credits" class="screen solid dark"><div class="credits-roll" id="credits-roll"></div><button class="btn ghost small" id="credits-close">Back</button></section>
+
+  <div id="toast"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
