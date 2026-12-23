@@ -341,6 +341,10 @@ function dog(k, v) {
   else { k.beam(fur, [0, 0.68, -0.43], [0, 1.0, -0.5], 0.08, 'box'); k.box(fur, 0.08, 0.08, 0.16, 0, 1.0, -0.42); }
 }
 
+/* Until a landmark's own model file has loaded, it borrows the nearest box build, so nothing ever shows as a sweet */
+const BUILD_LIKE = { cntower: 'needle', seoultower: 'needle', grouse: 'mountain', andes: 'mountain', mtkenya: 'mountain', moonrock: 'mountain', diamondhead: 'volcano', olympus: 'volcano', maatmons: 'volcano', victoriafalls: 'waterfall',
+  redspot: 'stadium', starring: 'ringworld', suncrystal: 'crystal', icespire: 'crystal', stormcrystal: 'crystal', templeheaven: 'pagoda', gyeongbok: 'pagoda', bayon: 'pagoda', brooklyn: 'redbridge', cruiseship: 'ship', tallship: 'ship',
+  cityhall: 'tower', londoneye: 'ferris', poolbeg: 'lighthouse' };
 const BUILD = {
   candy(k) {
     k.ball(0xff5fa2, 0.32, 0.26, 0.26, 0, 0.26, 0);
@@ -1330,7 +1334,7 @@ function thingEntry(id, v) {
   let e = CACHE.get(key);
   if (!e) {
     const k = new Kit(); k.blocky = true;
-    (BUILD[id] || BUILD.candy)(k, v);
+    (BUILD[id] || BUILD[BUILD_LIKE[id]] || BUILD.candy)(k, v);
     e = finish(k, true);
     e.halfH = e.geo.boundingBox.max.y / 2;
     CACHE.set(key, e);
@@ -1635,7 +1639,7 @@ export function setHeroSize(hero, orbR) {
 }
 
 /** animateHero(hero, dt, t, { speed, lean, air, roll, cheer }) */
-export function animateHero(hero, dt, t, { speed = 0, lean = 0, air = false, roll = 0, cheer = false } = {}) {
+export function animateHero(hero, dt, t, { speed = 0, lean = 0, air = false, roll = 0, cheer = false, carry = false } = {}) {
   const u = hero.userData;
   u.orb.rotation.x = -roll;
   if (u.halos) u.halos.children.forEach((h, i) => { h.rotation.z += dt * (1.4 + i * 0.7) * (i % 2 ? -1 : 1); h.rotation.x += dt * 0.35 * (i + 1); });
@@ -1645,6 +1649,7 @@ export function animateHero(hero, dt, t, { speed = 0, lean = 0, air = false, rol
   u.sRun += (clamp(Math.abs(speed) / 4, 0, 1) - u.sRun) * k;
   u.sAir += ((air ? 1 : 0) - u.sAir) * Math.min(1, dt * 12);
   u.sCheer += ((cheer ? 1 : 0) - u.sCheer) * k;
+  u.sCarry = (u.sCarry || 0) + ((carry ? 1 : 0) - (u.sCarry || 0)) * k; /* arms folded in front, cradling something */
   u.sLean += (clamp(lean, -1, 1) - u.sLean) * k;
   const run = u.sRun * (1 - u.sAir), air1 = u.sAir, ch = u.sCheer * (1 - u.sAir);
   u.phase += dt * (u.sRun > 0.05 ? 5 + 9 * u.sRun : 2.2);
@@ -1701,9 +1706,11 @@ function poseChad(u, t, ph, run, air1, ch) {
     // arms: down by his sides, swinging against the legs; thrown up for air and cheers
     const out = sg > 0 ? 1 : -1; // which way z lowers this arm
     const wave = ch * Math.sin(t * 11 + sg) * 0.3;
-    R.turn(side + 'Arm', 'z', out * (ARM_DOWN * (1 - up) - (ARM_UP + wave) * up));
-    R.turn(side + 'Arm', 'x', (-s * sg * (0.2 + 0.9 * run) - 0.15 * run) * (1 - up));
-    R.turn(side + 'ForeArm', 'x', (0.25 + 0.9 * run) * (1 - up));
+    const cy = (u.sCarry || 0) * (1 - up), fr = 1 - cy; /* carrying: both arms reach forward and fold up under what he holds, no swinging */
+    R.turn(side + 'Arm', 'z', out * ((ARM_DOWN * fr + CARRY.z * cy) * (1 - up) - (ARM_UP + wave) * up));
+    R.turn(side + 'Arm', 'x', (-s * sg * (0.2 + 0.9 * run) - 0.15 * run) * (1 - up) * fr + CARRY.arm * cy);
+    R.turn(side + 'ForeArm', 'x', (0.25 + 0.9 * run) * (1 - up) * fr + CARRY.fore * cy);
+    R.turn(side + 'ForeArm', 'y', -out * CARRY.in * cy);
   });
   // body: lean into the run and the steering, twist with the stride, bob, hop when cheering
   R.turn('Spine', 'y', s * 0.16 * run); R.turn('Spine1', 'x', -0.1 * run);
@@ -1715,6 +1722,8 @@ function poseChad(u, t, ph, run, air1, ch) {
   u.body.position.y = Math.abs(s) * 0.035 * run + Math.abs(Math.sin(t * 7)) * 0.16 * ch + air1 * 0.03;
 }
 let ARM_DOWN = 0.42, ARM_UP = 1.9;
+const CARRY = { z: 0.3, arm: 0.75, fore: 1.15, in: 0.35 };
+export function _tuneCarry(o) { Object.assign(CARRY, o); }
 export function _tuneChad(o) { if (o.down != null) ARM_DOWN = o.down; if (o.up != null) ARM_UP = o.up; Object.assign(HAT_RIG, o.hat || {}); }
 
 /** addSwallowed(hero, id): a mini copy tumbles inside the orb (orb-local, so it grows with the orb). Cap 24. */

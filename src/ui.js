@@ -8,7 +8,7 @@ const syncSign = () => setSignWord(save.chadwood || citiesCleared(save.level).in
 if (save.gardenOpen === undefined && save.garden && save.garden.pets && save.garden.pets.length > 1) save.gardenOpen = true; // players who already raised Gluglets keep their garden
 if (UNLOCK_ALL && !save.gardenOpen) save.gardenOpen = true; // test switch: the Clanker Garden is open from the start too
 const gardenLock = () => { const b = document.getElementById('garden-btn'); if (b) b.style.display = save.gardenOpen ? '' : 'none'; }; gardenLock();
-import { initAudio, applySettings, sfx, haptic, playSong } from './audio.js';
+import { initAudio, applySettings, sfx, haptic, playSong, GARDEN_SONG, MENU_SONG } from './audio.js';
 import { setupRecorder } from './recorder.js';
 import { setSignWord, makeThing } from './city-models.js';
 import * as THREE from '../vendor/three.module.min.js';
@@ -16,7 +16,7 @@ import { Arcade, ARCADE, records, addRecord } from './arcade.js';
 import { setSignSwap } from './level.js';
 import { THINGS, THING_IDS, sizeLabel } from './things.js';
 import { Hub, PLANETS } from './hub.js';
-import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt, SEEDS, buySeed, plantSeed, pluck, plotLeft, loadClanker } from './garden.js';
+import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt, SEEDS, buySeed, plantSeed, pluck, plotLeft, loadClanker, RANKS, CATCH_GOAL } from './garden.js';
 setTimeout(() => loadClanker(), 2500); /* the robot cats load early, so the Garden's opening story shows them and not the old stand-in */
 import { storyPicture, storyMovie } from './story-art.js';
 import { hooks, onResult as hookResult, missionLabel, rankNeed, rankName, streakBonus, waiting, claimChest, spin, buyFreeze, SPIN, WORD, FREEZE_COST, FREEZE_MAX, event, claimEvent, bestSize, TRACK } from './hooks.js';
@@ -160,8 +160,10 @@ export function initUI(game) {
   { const pn = document.querySelector('#comic .panel'); if (pn) pn.addEventListener('click', () => $('comic-next').click()); }
 
   // ------------------------------------------------------------ home
+  let gardenSongOn = false;
   function goHome() { gardenLock(); syncSign();
     game.paused = false;
+    if (gardenSongOn) { gardenSongOn = false; playSong(MENU_SONG); } /* back from the Garden: the menu song again */
     enterHub();
     show('home'); drawHome();
   }
@@ -188,13 +190,34 @@ export function initUI(game) {
   let hub = null;
   function hubCard(n) {
     let el = $('hub-card');
-    if (!el) { el = document.createElement('button'); el.id = 'hub-card'; el.className = 'btn primary'; el.style.cssText = 'position:absolute;left:50%;top:11%;transform:translateX(-50%);padding:10px 18px;font-size:20px;display:none;flex-direction:column;align-items:center;gap:2px;z-index:3;white-space:nowrap;max-width:92vw'; $('home').appendChild(el); el.addEventListener('click', () => hubPick(el._n)); }
-    el._n = n; if (!n) { el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('button'); el.id = 'hub-card'; el.className = 'btn primary'; el.style.cssText = 'position:absolute;left:50%;top:11%;transform:translateX(-50%);padding:10px 18px;font-size:20px;display:none;flex-direction:column;align-items:center;gap:2px;z-index:3;white-space:nowrap;max-width:92vw'; $('home').appendChild(el); el.addEventListener('click', () => { if (el._deny) { sfx.deny(); return; } hubPick(el._n); }); }
+    el._n = n; if (el._deny) { clearTimeout(el._lt); el._deny = false; el.classList.remove('deny'); } syncPlaySub(); if (!n) { el.style.display = 'none'; return; }
     if (n.kind === 'world') el.innerHTML = `<b>${n.locked ? '🔒 ' : ''}${n.w.p.name}</b><small style="opacity:.9">${n.locked ? 'Locked for now' : `${n.w.inf.label}  ·  ENTER ▸`}</small>`;
     else if (n.kind === 'city') el.innerHTML = `<b>${n.locked ? '🔒 ' : ''}${n.name}</b><small style="opacity:.9">${n.locked ? (n.canPick ? 'TAP TO UNLOCK ▸' : n.later ? 'Opens after the planets' : 'Beat a place to unlock it') : `${n.label}  ·  ENTER ▸`}</small>`;
     else el.innerHTML = `<b>${n.locked ? '🔒 ' : ''}${n.i + 1} · ${n.name}</b><small style="opacity:.9">${n.locked ? 'Locked for now' : `${n.stars ? '★'.repeat(n.stars) + '☆'.repeat(3 - n.stars) : 'New!'}${n.medals ? ` · 🏅 ${n.medals}/6` : ''}${n.hunt ? ' · Landmark hunt' : ''}  ·  PLAY ▸`}</small>`;
     el.style.display = 'flex';
   }
+  /* What PLAY starts: the place or stage the map is pointing at. (It used to ignore the map and always start the place you were last in,
+     so tapping Hawaii and then PLAY still opened Los Angeles.) */
+  function playPlan() {
+    const el = $('hub-card'), n = hub && el ? el._n : null;
+    if (n && n.kind === 'city') {
+      if (!n.locked) { const ix = placeLevels(n.city), j = ix.find((k) => !(save.stars[k] > 0)), i = j != null ? j : ix[0]; return { i, sub: `Level ${levelName(i)}` }; }
+      if (n.canPick) return { unlock: n.city, sub: `🔓 Unlock ${n.name} and play` };
+      return { locked: n, sub: `🔒 ${n.name} is locked` };
+    }
+    if (n && n.kind === 'level') return n.locked ? { locked: n, sub: '🔒 Beat the stage before it first' } : { i: n.i, sub: `Level ${levelName(n.i)}` };
+    return null;
+  }
+  function syncPlaySub() { const el = $('play-sub'); if (!el) return; const pl = playPlan(), ni = nextLevel(save);
+    el.textContent = pl ? pl.sub : ni >= 0 ? `Level ${levelName(ni)}` : picksLeft(save) > 0 ? 'Unlock a new place!' : `Level ${levelName(save.level)}`; }
+  /* a locked place was tapped on the globe: say why, and what PLAY will start instead, so nobody thinks they are heading there */
+  function hubLocked(n) { const el = $('hub-card'), np = nextPlace(), ps = $('play-sub'); if (!el) return; const keep = el._n;
+    /* the big card at the top turns red and says it: that is where the place name is read */
+    el.innerHTML = `<b>🔒 ${n.name}</b><small style="opacity:.95">${n.later ? 'Opens after the planets' : np ? `Locked. Finish ${placeName(np)} first!` : 'Locked. Finish a place first!'}</small>`;
+    el.style.display = 'flex'; el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); el._deny = true;
+    clearTimeout(el._lt); el._lt = setTimeout(() => { el.classList.remove('deny'); el._deny = false; if (el._n === keep) hubCard(keep); }, 2600);
+    if (ps) ps.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 420 }); }
   function hubPick(n) {
     if (!n || !hub) return;
     if (n.kind === 'city' && n.locked) {
@@ -229,7 +252,7 @@ export function initUI(game) {
     const lvl = (i) => { const l = getLevel(i), lmc = (l.chunks || []).find((c) => c.startsWith('landmark:')); return { lm: lmc ? lmc.slice(9).split('@')[0] : null, open: levelOpen(i, save), stars: save.stars[i] || 0, name: l.name, city: WORLDS[l.world].name, hunt: !!l.hunt, medals: medalCount(i) }; };
     const cities = () => [...CHAPTERS[0], ...CHAPTERS[2]].map((city) => { const later = !UNLOCK_ALL && chapterOf(city) === 2 && !chapterDone(1, save); const ix = placeLevels(city), st = ix.reduce((n, i) => n + (save.stars[i] || 0), 0), open = placeOpen(city, save);
       return { city, name: placeName(city), ix, locked: !open, done: placeDone(city, save), cur: city === (save.lastPlace || nextPlace()), canPick: !open && !later && picksLeft(save) > 0 && chapterOpen(chapterOf(city), save), later, label: open ? `⭐ ${st}/${ix.length * 3}` : '' }; }).filter((c) => c.ix.length);
-    try { hub = new Hub({ cities, info: planetInfo, lvl, onNode: hubCard, onPick: hubPick, onLayer: hubLayer, at: hubAt || curP, level: Math.min(save.level, totalLevels() - 1), cityAt: hubCityAt }); hubCityAt = null; game.startCustom(hub); document.body.classList.add('hub'); }
+    try { hub = new Hub({ cities, info: planetInfo, lvl, onNode: hubCard, onPick: hubPick, onLayer: hubLayer, onLocked: hubLocked, at: hubAt || curP, level: Math.min(save.level, totalLevels() - 1), cityAt: hubCityAt }); hubCityAt = null; game.startCustom(hub); document.body.classList.add('hub'); }
     catch (e) { console.warn('hub', e); hub = null; document.body.classList.remove('hub'); game.showStage(save.form, save.hat); }
   }
   function drawHome() {
@@ -241,7 +264,7 @@ export function initUI(game) {
     $('home-growth-txt').textContent = n < THING_IDS.length ? `${THING_IDS.length - n} things never glugged` : 'Every page filled!';
     const top = Object.entries(book).sort((a, b) => b[1] - a[1]).slice(0, 4);
     $('home-diet').innerHTML = top.length ? '<span>Most glugged:</span>' + top.map(([id, k]) => `<span class="d">${THINGS[id].icon} ${k}</span>`).join('') : '<span>Roll downhill. Glug everything.</span>';
-    { const ni = nextLevel(save); $('play-sub').textContent = ni >= 0 ? `Level ${levelName(ni)}` : picksLeft(save) > 0 ? 'Unlock a new place!' : `Level ${levelName(save.level)}`; } /* the label shows the stage PLAY really starts */
+    syncPlaySub(); /* the label shows the stage PLAY really starts */
     $('home-jar').textContent = `⭐ ${totalStars()}   ·   🌀 ${save.gulpTotal || 0} glugged   ·   💦 ${save.splats} falls`;
     $('daily-badge').style.display = dailyState().claimedToday && !waiting() ? 'none' : 'grid';
     { const h = hooks(); $('home-streak').textContent = h.streak; }
@@ -252,7 +275,15 @@ export function initUI(game) {
     fb.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) fb.addEventListener(ev, set(false)); fb.addEventListener('contextmenu', (e) => e.preventDefault()); }
   for (const kind of ['jump', 'spin']) { const b = $(kind + '-btn'), up = (e) => { e.preventDefault(); if (!b.classList.contains('on')) return; b.classList.remove('on'); game.chargeEnd(kind); };
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.chargeStart(kind)) b.classList.add('on'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, up); b.addEventListener('contextmenu', (e) => e.preventDefault()); }
-  $('play').addEventListener('click', () => { let i = nextLevel(save); if (i < 0 && picksLeft(save) > 0) { /* nothing open to play: PLAY spends the pick on the place the globe is pointing at, so a new player is never stuck */ const lp = nextLocked(), c = lp && save.lastPlace && chapterOpen(chapterOf(save.lastPlace), save) && !placeOpen(save.lastPlace, save) && placeLevels(save.lastPlace).length ? save.lastPlace : lp; if (c) { (save.unlocked || (save.unlocked = [])).push(c); save.lastPlace = c; persist(); sfx.secret ? sfx.secret() : sfx.tick(); toast(`🔓 ${placeName(c)} unlocked!`); i = nextLevel(save); } }
+  $('play').addEventListener('click', () => {
+    { const pl = playPlan(); /* the map is pointing at a place or a stage: PLAY goes there */
+      if (pl && pl.i != null) { sfx.tick(); play(pl.i); return; }
+      if (pl && pl.unlock) { (save.unlocked || (save.unlocked = [])).push(pl.unlock); save.lastPlace = pl.unlock; persist(); sfx.secret ? sfx.secret() : sfx.tick(); toast(`🔓 ${placeName(pl.unlock)} unlocked!`); const ix = placeLevels(pl.unlock); if (ix.length) { play(ix[0]); return; } }
+      if (pl && pl.locked) { const n = pl.locked, np = nextPlace(); sfx.deny();
+        toast(n.kind === 'level' ? 'Beat the stage before it first' : n.later || !chapterOpen(chapterOf(n.city), save) ? 'Finish the planets first, then come back to Earth' : np ? `🔒 ${n.name} is locked. Finish ${placeName(np)} to unlock a new place!` : `🔒 ${n.name} is locked. Finish a place to unlock it!`);
+        if (n.kind === 'city' && np && hub) { hub.cityAt = np; hub.show('globe', hub.world); } /* swing the globe back to the place that can be played */
+        return; } }
+    let i = nextLevel(save); if (i < 0 && picksLeft(save) > 0) { /* nothing open to play: PLAY spends the pick on the place the globe is pointing at, so a new player is never stuck */ const lp = nextLocked(), c = lp && save.lastPlace && chapterOpen(chapterOf(save.lastPlace), save) && !placeOpen(save.lastPlace, save) && placeLevels(save.lastPlace).length ? save.lastPlace : lp; if (c) { (save.unlocked || (save.unlocked = [])).push(c); save.lastPlace = c; persist(); sfx.secret ? sfx.secret() : sfx.tick(); toast(`🔓 ${placeName(c)} unlocked!`); i = nextLevel(save); } }
     if (i < 0) { toast(picksLeft(save) ? '🌍 Pick a new place to unlock on the globe!' : 'Pick a place on the map'); return; } play(i); });
   game.on('stageTap', (p) => {
     if (mods.den && mods.den.propAt(p)) return; // a tap on the rug, lamp or plant belongs to the den, not to petting
@@ -581,7 +612,7 @@ export function initUI(game) {
   }
   // ---- the Glug Garden
   let garden = null;
-  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize, tok, ball) => { toast(place === 1 ? `🏆 You won! +${prize} coins · +${tok} 🎟️` : `Place ${place}. +${prize} coins`); if (ball) setTimeout(() => toast(`🔮 Cup prize for Chad: the ${ball}!`), 1800); } }); game.startCustom(garden); show('garden'); drawGarden(); clankerCard(); }
+  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize, tok, ball) => { toast(place === 1 ? `🏆 You won! +${prize} coins · +${tok} 🎟️` : `Place ${place}. +${prize} coins`); if (ball) setTimeout(() => toast(`🔮 Cup prize for Chad: the ${ball}!`), 1800); } }); game.startCustom(garden); show('garden'); drawGarden(); clankerCard(); playSong(GARDEN_SONG); gardenSongOn = true; /* the Garden has its own slow, calm song */ }
   /* the Garden's title card: shown the first time the Garden opens each time the app runs; a tap (or a few seconds) clears it */
   let cardShown = false;
   function clankerCard() { const c = $('clanker-card'); if (!c || cardShown) return; cardShown = true; c.hidden = false; c.classList.remove('out'); let done = false; const close = () => { if (done) return; done = true; c.classList.add('out'); setTimeout(() => { c.hidden = true; }, 380); }; c.onclick = () => { sfx.tick(); close(); }; setTimeout(close, 4500); }
@@ -590,15 +621,14 @@ export function initUI(game) {
     $('garden-count').textContent = R && R.t < 0 && garden.count ? garden.count : R && R.place ? ['🥇', '🥈', '🥉', '4th'][R.place - 1] : '';
     const D = garden.dance, C = garden.catchG;
     if (D) { const j = D.jt > 0 ? `<div class="race-info" style="font-size:1.6em;color:${D.judge === 'MISS' ? '#ff6b6b' : '#ffd23f'}">${D.judge}</div>` : '';
-      el.innerHTML = `<div class="race-info">${D.over ? (D.won ? `💃 YOU WIN! +${D.prize} coins` : `${D.op.name} wins this time. +${D.prize} coins`) : D.t < 0 ? 'Tap when each ball lands on the ring!' : `${D.me.p.name} ${D.score} · ${D.op.name} ${D.rs}`}</div>${j}`;
-      if (!D.over) { const b = document.createElement('button'); b.className = 'btn primary huge'; b.textContent = '💃 TAP!'; b.addEventListener('pointerdown', (e) => { e.preventDefault(); garden.danceTap(); }); el.appendChild(b); } return; }
+      el.innerHTML = `<div class="race-info">${D.over ? (D.won ? `💃 YOU WIN! +${D.prize} coins` : `${D.op.name} wins this time. +${D.prize} coins`) : D.t < 0 ? `${D.me.p.name} dances by itself. ${rankOf(D.me.p)} rank vs ${D.op.name}!` : `${D.me.p.name} ${D.score} · ${D.op.name} ${D.rs}`}</div>${j}`; return; }
     if (C) { const j = C.jt > 0 ? `<div class="race-info" style="font-size:1.4em;color:#ffd23f">${C.judge}</div>` : '';
-      el.innerHTML = `<div class="race-info">${C.over ? `🍩 ${C.got} caught! +${C.prize} coins${C.snacks ? ` · +${C.snacks} 🍪` : ''}` : C.t < 0 ? 'Drag left and right. Catch snacks, dodge the rusty bolts!' : `🍩 ${C.got} · ${'❤️'.repeat(Math.max(0, C.hearts))} · ⏱ ${Math.max(0, Math.ceil(C.T - C.t))}`}</div>${j}`; return; }
+      el.innerHTML = `<div class="race-info">${C.over ? `${C.won ? '🏆 Level cleared! ' : ''}🍩 ${C.got}/${C.goal} caught. +${C.prize} coins${C.snacks ? ` · +${C.snacks} 🍪` : ''}` : C.t < 0 ? `${C.me.p.name} catches snacks by itself. Catch ${C.goal} to win!` : `🍩 ${C.got}/${C.goal} · ${'❤️'.repeat(Math.max(0, C.hearts))} · ⏱ ${Math.max(0, Math.ceil(C.T - C.t))}`}</div>${j}`; return; }
     const F = garden.fight;
     if (F) { const bar = (f) => `<div class="bar thin" style="flex:1"><i style="width:${f.hp / f.max * 100}%"></i></div>`;
       el.innerHTML = `<div class="race-info">${F.over ? (F.won ? `🥋 WIN! +${F.prize} coins` : `Lost. +${F.prize} coins`) : `Belt ${F.belt + 1} match`}</div><div style="display:flex;gap:8px;align-items:center;font-family:'Lilita One'"><span>${F.a.p.name}</span>${bar(F.a)}<span>vs</span>${bar(F.b)}<span>${F.b.p.name}</span></div>`;
-      if (!F.over) { const b = document.createElement('button'); b.className = 'btn primary huge'; b.textContent = F.x2 ? '💥 NEXT HIT ×2!' : `📣 CHEER ×${F.cheers}`; b.disabled = F.cheers <= 0 || F.x2; b.addEventListener('click', () => garden.fightCheer()); el.appendChild(b); } return; }
-    if (R) { el.innerHTML = `<div class="race-info">${R.place ? `Finished! +${R.prize} coins` : R.t < 0 ? 'Get ready…' : 'Tap CHEER to sprint!'}</div>`; if (!R.place) { const b = document.createElement('button'); b.className = 'btn primary huge'; b.textContent = `📣 CHEER ×${R.cheers}`; b.disabled = R.cheers <= 0 || R.t < 0; b.addEventListener('click', () => garden.cheer()); el.appendChild(b); } return; }
+      if (F.x2 > 0 && !F.over) el.insertAdjacentHTML('beforeend', '<div class="race-info" style="font-size:1.5em;color:#ffd23f">💥 BIG HIT ×2!</div>'); return; }
+    if (R) { const m0 = R.runners[0].p; el.innerHTML = `<div class="race-info">${R.place ? `Finished! +${R.prize} coins` : R.t < 0 ? `${m0.name} races by itself. ${rankOf(m0)} rank, Cup ${R.cup + 1}!` : R.burst > 0 ? '📣 The crowd cheers: SPRINT!' : `Go, ${m0.name}!`}</div>`; return; }
     const pet = gd.pets[garden.sel]; el.innerHTML = '';
     const tabs = document.createElement('div'); tabs.className = 'pet-tabs';
     gd.pets.forEach((p, i) => { const b = document.createElement('button'); b.className = i === garden.sel ? 'sel' : ''; b.textContent = p.name; b.addEventListener('click', () => { garden.select(i); sfx.tick(); drawGarden(); }); tabs.appendChild(b); });
@@ -635,16 +665,14 @@ export function initUI(game) {
     { const fb = document.createElement('button'); fb.className = 'btn' + (garden.feedOpen ? ' primary' : ''); fb.style.flex = '1'; fb.textContent = garden.feedOpen ? '✕ Close' : '🍩 Feed'; fb.addEventListener('click', () => { garden.feedOpen = !garden.feedOpen; garden.playOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(fb); }
     { const pb = document.createElement('button'); pb.className = 'btn' + (garden.playOpen ? ' primary' : ' primary'); pb.style.flex = '1'; pb.textContent = garden.playOpen ? '✕ Close' : '🎮 Play'; pb.addEventListener('click', () => { garden.playOpen = !garden.playOpen; garden.feedOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(pb); }
     { const sb = document.createElement('button'); sb.className = 'btn' + (garden.storeOpen ? ' primary' : ''); sb.style.flex = '1'; sb.textContent = garden.storeOpen ? '✕ Close' : '🛒 Store'; sb.addEventListener('click', () => { garden.storeOpen = !garden.storeOpen; garden.feedOpen = garden.playOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(sb); }
-    // the mini-games open up as Chad travels: more cities cleared, more games in the garden
-    const done = placesDone(save).length;
-    if (garden.playOpen) { const gg = document.createElement('div'); gg.className = 'feed-grid';
-      for (const [icon, name, need, fn, hint] of [['🏁', 'Race', 0, () => garden.startRace(), 'Tap to sprint'], ['🍩', 'Snack catch', 0, () => garden.startCatch(), 'Win 🍪 snacks'], ['🥋', 'Karate', 2, () => garden.startFight(), 'Cheer = ×2 hit'], ['💃', 'Dance-off', 3, () => garden.startDance(), 'Tap on the beat']]) {
-        const open = done >= need || UNLOCK_ALL, b = document.createElement('button'); b.innerHTML = `<b>${open ? icon : '🔒'} ${name}</b><br><small>${open ? hint : `Opens after ${need} cities`}</small>`; if (!open) b.style.opacity = '0.55';
-        b.addEventListener('click', () => { if (!open) { sfx.deny(); toast(`${name} opens after ${need} cities`); return; } garden.playOpen = false; fn(); }); gg.appendChild(b); }
+    // every Clanker game is open from the start and plays by itself: the Clanker's rank and skills decide how it does, and each game gets harder every time it is won
+    if (garden.playOpen) { const gg = document.createElement('div'); gg.className = 'feed-grid'; const RK = (i) => RANKS[Math.max(0, Math.min(5, i))];
+      for (const [icon, name, fn, hint] of [['🏁', 'Race', () => garden.startRace(), `Cup ${Math.min(4, gd.cup || 0) + 1} of 5 · rivals about ${RK(Math.min(4, gd.cup || 0) + 1)} rank`], ['🍩', 'Snack catch', () => garden.startCatch(), `Level ${Math.min(CATCH_GOAL.length - 1, gd.catchLv || 0) + 1} · catch ${CATCH_GOAL[Math.min(CATCH_GOAL.length - 1, gd.catchLv || 0)]}`], ['🥋', 'Karate', () => garden.startFight(), `Belt ${(gd.belt || 0) + 1} · rival about ${RK(Math.floor((gd.belt || 0) / 2))} rank`], ['💃', 'Dance-off', () => garden.startDance(), `Stage ${(gd.dance || 0) + 1} · rival about ${RK(gd.dance || 0)} rank`]]) {
+        const b = document.createElement('button'); b.innerHTML = `<b>${icon} ${name}</b><br><small>${hint}</small>`;
+        b.addEventListener('click', () => { garden.playOpen = false; fn(); }); gg.appendChild(b); }
+      const note = document.createElement('small'); note.className = 'ctx-hint'; note.style.cssText = 'grid-column:1/-1;text-align:center'; note.textContent = `${pet.name} plays by itself. A higher rank does better: feed it to rank up.`; gg.appendChild(note);
       el.appendChild(gg); }
     el.appendChild(acts);
-    const soon = document.createElement('small'); soon.style.cssText = 'display:block;text-align:center;opacity:.7;margin-top:6px';
-    soon.textContent = done < 2 ? '🔒 More Clanker games open as you travel: Karate after 2 cities, more after that' : '🔒 More Clanker games are on the way as you travel';
     // (the 'more games soon' note is gone: the screen stays clear for the Clankers)
   }
   $('garden-btn').addEventListener('click', () => { sfx.tick(); openGarden(); });

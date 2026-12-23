@@ -171,3 +171,7 @@ button.chip .ic { width: 24px; height: 24px; vertical-align: middle; } .chip > s
 body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate; background: linear-gradient(#ffe36a, #ff9a20); }
 @keyframes trickpulse { from { transform: scale(1); } to { transform: scale(1.1); } }
 #city-pick h2 { font-size: 28px !important; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: none !important; } #city-pick .btn { background: #fff; } #city-pick p { font-weight: 600; text-shadow: 0 2px 0 rgba(27, 19, 64, .5); }
+
+/* the place card at the top of the map, when a locked place is tapped: red, with a quick shake */
+#hub-card.deny { background: linear-gradient(#ff8a8a, #e23d5a) !important; animation: hubDeny .4s; }
+@keyframes hubDeny { 0%, 100% { transform: translateX(-50%); } 20% { transform: translateX(calc(-50% - 9px)); } 40% { transform: translateX(calc(-50% + 9px)); } 60% { transform: translateX(calc(-50% - 6px)); } 80% { transform: translateX(calc(-50% + 6px)); } }

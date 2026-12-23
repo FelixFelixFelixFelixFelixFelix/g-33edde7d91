@@ -57,7 +57,7 @@ export class Hub {
   // info(p) -> { locked, label, ix }   lvl(i) -> { open, stars, name, city, hunt, medals }
   // onNode(node | null): Chad is standing on this stop (null while he travels)   onPick(node): the stop he stands on was tapped
   // onLayer(layer, world): 'worlds' or 'levels'
-  constructor({ info, lvl, onNode, onPick, onLayer, at, level, cities, cityAt }) { Object.assign(this, { info, lvl, onNode, onPick, onLayer, at, level, cities }); if (cityAt) this.cityAt = cityAt; }
+  constructor({ info, lvl, onNode, onPick, onLayer, onLocked, at, level, cities, cityAt }) { Object.assign(this, { info, lvl, onNode, onPick, onLayer, onLocked, at, level, cities }); if (cityAt) this.cityAt = cityAt; }
   start(g) {
     this.g = g; this.t = 0; const grp = this.group = new THREE.Group(); g.scene.add(grp);
     this.old = { bg: g.scene.background, fogN: g.scene.fog && g.scene.fog.near, fogF: g.scene.fog && g.scene.fog.far, fogC: g.scene.fog && g.scene.fog.color.getHex(), far: g.camera.far };
@@ -167,7 +167,7 @@ export class Hub {
   goTo(k) {
     k = clamp(k, 0, this.nodes.length - 1);
     if (k > this.maxOpen) { k = this.maxOpen; sfx.deny && sfx.deny(); haptic(15); this.g.fx.pop(this.layer === 'worlds' ? '🔒 Finish the world before it first!' : '🔒 Beat the level before it first!', this.gob.position, 'hurt'); }
-    if (this.layer === 'globe' && this.nodes[k] && this.nodes[k].lock && !this.nodes[k].data.canPick) { sfx.deny && sfx.deny(); haptic(15); this.g.fx.pop(this.nodes[k].data.later ? '🔒 ' + this.nodes[k].data.name + ' opens after the planets!' : '🔒 Beat a place to unlock ' + this.nodes[k].data.name + '!', this.gob.position, 'hurt'); return; }
+    if (this.layer === 'globe' && this.nodes[k] && this.nodes[k].lock && !this.nodes[k].data.canPick) { sfx.deny && sfx.deny(); haptic(15); if (this.onLocked) { this.onLocked(this.nodes[k].data); return; } /* the big card at the top says it; the little pop over Chad only shows when there is no card */ this.g.fx.pop(this.nodes[k].data.later ? '🔒 ' + this.nodes[k].data.name + ' opens after the planets!' : '🔒 Beat a place to unlock ' + this.nodes[k].data.name + '!', this.gob.position, 'hurt'); return; }
     if (k === this.target) return; this.target = k; if (!this.moving) this.moving = true; this.onNode && this.onNode(this.nodes[k].data); // the card shows where Chad is going, so tapping it opens that place
     if (this.layer === 'globe') { this.gA = (this.gUp || this.nodes[clamp(Math.round(this.u), 0, this.nodes.length - 1)].p.clone().normalize()).clone(); this.gF = 0; } // on the globe: one big hop straight to the city tapped
   }

@@ -39,6 +39,7 @@ export function applySettings() {
 // They stream from music/*.m4a (AAC, loudness-matched) through two players that crossfade. Never decoded whole into
 // memory: three minutes of raw audio is ~60 MB, and memory is what crashes phones.
 export const MENU_SONG = 'takeover_jazz';
+export const GARDEN_SONG = 'garden_chill'; /* the Garden's own song: slow and soft, made by tools/make_garden_song.py */
 export const LEVEL_SONGS = ['level_up', 'corporate_jetpack', 'maxx_steele_mh_december_16_v2', 'corporate_jetpack_1', 'takeover_jazz_1',
   'corporate_jetpack_2', 'maxx_steele_mh_december_16_v2_1', 'corporate_jetpack_3'];
 export const STINGS = { landmark: 'glugable_chad', win3: 'all_i_win', win2: 'here_we_go', win1: 'here_we_go_1', bonus: 'awesome_rush' };

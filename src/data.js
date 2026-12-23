@@ -187,14 +187,14 @@ export const TOUR = [
   { city: 'Los Angeles', country: 'USA', landmark: 'chadsign', sight: 'THE HOLLYWOOD SIGN' },
   { city: 'Las Vegas', country: 'USA', landmark: 'ferris', sight: 'THE HIGH ROLLER' },
   { city: 'San Francisco', country: 'USA', landmark: 'redbridge', sight: 'THE GOLDEN GATE BRIDGE' },
-  { city: 'Honolulu', country: 'Hawaii', landmark: 'volcano', sight: 'DIAMOND HEAD' },
-  { city: 'Vancouver', country: 'Canada', landmark: 'mountain', sight: 'GROUSE MOUNTAIN' },
-  { city: 'Toronto', country: 'Canada', landmark: 'needle', sight: 'THE CN TOWER' },
+  { city: 'Honolulu', country: 'Hawaii', landmark: 'diamondhead', sight: 'DIAMOND HEAD' },
+  { city: 'Vancouver', country: 'Canada', landmark: 'grouse', sight: 'GROUSE MOUNTAIN' },
+  { city: 'Toronto', country: 'Canada', landmark: 'cntower', sight: 'THE CN TOWER' },
   { city: 'New York', country: 'USA', landmark: 'liberty', sight: 'THE STATUE OF LIBERTY' },
   { city: 'Mexico City', country: 'Mexico', landmark: 'angel', sight: 'THE ANGEL OF INDEPENDENCE' },
   { city: 'Rio', country: 'Brazil', landmark: 'redeemer', sight: 'CHRIST THE REDEEMER' },
-  { city: 'Santiago', country: 'Chile', landmark: 'mountain', sight: 'THE ANDES' },
-  { city: 'Dublin', country: 'Ireland', landmark: 'lighthouse', sight: 'POOLBEG LIGHTHOUSE' },
+  { city: 'Santiago', country: 'Chile', landmark: 'andes', sight: 'THE ANDES' },
+  { city: 'Dublin', country: 'Ireland', landmark: 'poolbeg', sight: 'POOLBEG LIGHTHOUSE' },
   { city: 'Edinburgh', country: 'Scotland', landmark: 'castle', sight: 'EDINBURGH CASTLE' },
   { city: 'London', country: 'England', landmark: 'clocktower', sight: 'BIG BEN' },
   { city: 'Amsterdam', country: 'Netherlands', landmark: 'windmill', sight: 'THE DE GOOYER WINDMILL' },
@@ -204,11 +204,11 @@ export const TOUR = [
   { city: 'Jerusalem', country: 'Holy Land', landmark: 'citywalls', sight: 'THE OLD CITY WALLS' },
   { city: 'Dubai', country: 'UAE', landmark: 'burj', sight: 'THE BURJ KHALIFA' },
   { city: 'Beijing', country: 'China', landmark: 'greatwall', sight: 'THE GREAT WALL OF CHINA' },
-  { city: 'Seoul', country: 'Korea', landmark: 'needle', sight: 'N SEOUL TOWER' },
+  { city: 'Seoul', country: 'Korea', landmark: 'seoultower', sight: 'N SEOUL TOWER' },
   { city: 'Tokyo', country: 'Japan', landmark: 'redtower', sight: 'TOKYO TOWER' },
   { city: 'Sydney', country: 'Australia', landmark: 'operasails', sight: 'THE SYDNEY OPERA HOUSE' },
-  { city: 'Miami', country: 'USA', landmark: 'ship', sight: 'THE PORTMIAMI CRUISE SHIP' },
-  { city: 'Nairobi', country: 'Kenya', landmark: 'mountain', sight: 'MOUNT KENYA' },
+  { city: 'Miami', country: 'USA', landmark: 'cruiseship', sight: 'THE PORTMIAMI CRUISE SHIP' },
+  { city: 'Nairobi', country: 'Kenya', landmark: 'mtkenya', sight: 'MOUNT KENYA' },
   { city: 'Manaus', country: 'Brazil', landmark: 'operahouse', sight: 'THE AMAZON THEATRE' },
   { city: 'Rome', country: 'Italy', landmark: 'colosseum', sight: 'THE COLOSSEUM' },
   { city: 'Moscow', country: 'Russia', landmark: 'basils', sight: "SAINT BASIL'S CATHEDRAL" },
@@ -225,17 +225,17 @@ export const TOUR = [
   { city: 'Niagara Falls', country: 'Canada', landmark: 'waterfall', sight: 'NIAGARA FALLS' },
   { city: 'Mount Fuji', country: 'Japan', landmark: 'fuji', sight: 'MOUNT FUJI' },
   { city: 'Mount Everest', country: 'Nepal', landmark: 'everest', sight: 'MOUNT EVEREST' },
-  { city: 'Victoria Falls', country: 'Zambia', landmark: 'waterfall', sight: 'VICTORIA FALLS' },
+  { city: 'Victoria Falls', country: 'Zambia', landmark: 'victoriafalls', sight: 'VICTORIA FALLS' },
   { city: 'Great Barrier Reef', country: 'Australia', landmark: 'reef', sight: 'THE GREAT BARRIER REEF' },
-  { city: 'Space', country: 'Space', landmark: 'mountain', sight: 'THE MOON ROCK' },
-  { city: 'Mercury', country: 'Space', landmark: 'crystal', sight: 'THE SUN CRYSTAL' },
-  { city: 'Venus', country: 'Space', landmark: 'volcano', sight: 'MAAT MONS' },
-  { city: 'Mars', country: 'Space', landmark: 'volcano', sight: 'OLYMPUS MONS' },
-  { city: 'Jupiter', country: 'Space', landmark: 'stadium', sight: 'THE GREAT RED SPOT' },
+  { city: 'Space', country: 'Space', landmark: 'moonrock', sight: 'THE MOON ROCK' },
+  { city: 'Mercury', country: 'Space', landmark: 'suncrystal', sight: 'THE SUN CRYSTAL' },
+  { city: 'Venus', country: 'Space', landmark: 'maatmons', sight: 'MAAT MONS' },
+  { city: 'Mars', country: 'Space', landmark: 'olympus', sight: 'OLYMPUS MONS' },
+  { city: 'Jupiter', country: 'Space', landmark: 'redspot', sight: 'THE GREAT RED SPOT' },
   { city: 'Saturn', country: 'Space', landmark: 'ringworld', sight: 'THE RINGS OF SATURN' },
-  { city: 'Uranus', country: 'Space', landmark: 'crystal', sight: 'THE ICE SPIRE' },
-  { city: 'Neptune', country: 'Space', landmark: 'crystal', sight: 'THE STORM CRYSTAL' },
-  { city: 'The Galaxy', country: 'Space', landmark: 'stadium', sight: 'THE STAR RING' },
+  { city: 'Uranus', country: 'Space', landmark: 'icespire', sight: 'THE ICE SPIRE' },
+  { city: 'Neptune', country: 'Space', landmark: 'stormcrystal', sight: 'THE STORM CRYSTAL' },
+  { city: 'The Galaxy', country: 'Space', landmark: 'starring', sight: 'THE STAR RING' },
   { city: 'The Universe', country: 'Space', landmark: 'world', sight: 'EVERYTHING' },
 ];
 // what stands beside the street in each city, so each one reads as itself
@@ -364,21 +364,21 @@ const tourOrder = () => { const a = activeIdx(); return FC >= 0 && a.includes(FC
 const CITY_PLAN = {
   // the United Kingdom: Big Ben first, then Scotland, then Ireland
   'London': [{ from: 'London', r: 1, lm: 'clocktower', hint: 'GLUG BIG BEN!' }, { from: 'London', r: 2, lm: 'towerbridge' }, { from: 'Edinburgh', r: 0, lm: 'castle', hint: 'SCOTLAND!' },
-    { from: 'Dublin', hunt: { main: 'lighthouse', extras: ['castle', 'clocktower'], sight: 'IRELAND', easy: true } }],
+    { from: 'Dublin', hunt: { main: 'poolbeg', extras: ['castle', 'clocktower'], sight: 'IRELAND', easy: true } }],
   // Europe: the Dutch canals, the German Autobahn, then all of Berlin
   'Berlin': [{ from: 'Amsterdam', r: 1, hint: 'THE NETHERLANDS!' }, { from: 'Amsterdam', r: 3, lm: 'windmill' }, { from: 'Berlin', r: 2, hint: 'GERMANY! THE AUTOBAHN!' },
     { from: 'Berlin', hunt: { main: 'tvtower', extras: ['gate', 'windmill'], sight: 'THE BERLIN TV TOWER' } }],
   // China: down the Great Wall, into the cities, then back to swallow the whole wall
-  'Beijing': [{ from: 'Beijing', street: 'The Great Wall', feel: 'winding', road: 'stone', lm: 'pagoda', hint: 'ROLL DOWN THE GREAT WALL!', local: ['person', 'kid', 'pigeon'] }, { from: 'Beijing', r: 1 },
+  'Beijing': [{ from: 'Beijing', street: 'The Great Wall', feel: 'winding', road: 'stone', lm: 'templeheaven', hint: 'ROLL DOWN THE GREAT WALL!', local: ['person', 'kid', 'pigeon'] }, { from: 'Beijing', r: 1 },
     { from: 'Beijing', street: 'Shanghai: The Bund', feel: 'downtown', lm: 'pagoda', hint: 'SHANGHAI! THE BIGGEST CITY IN CHINA!' },
-    { from: 'Beijing', hunt: { main: 'greatwall', extras: ['pagoda', 'gate'], sight: 'THE GREAT WALL OF CHINA' } }],
+    { from: 'Beijing', hunt: { main: 'greatwall', extras: ['templeheaven', 'pagoda'], sight: 'THE GREAT WALL OF CHINA' } }],
   // Japan: Shibuya, Shinjuku, a giant monster stomping through the city, then Mount Fuji
   // Hawaii: Waikiki, then THE GIANT SURF on the North Shore (a monster wave chases Chad), the jungle road, then Diamond Head
   'Honolulu': [{ from: 'Honolulu', r: 0, hint: 'ALOHA! WAIKIKI BEACH!' },
     { from: 'Honolulu', street: 'Banzai Pipeline, North Shore', feel: 'surf', road: 'wave', wave: true, ground: 0x1fb4e8, steep: 0.12, hint: '🏄 THE GIANT SURF! RIDE THE WAVE!',
       local: ['surfer', 'surfboard', 'turtle', 'surfer', 'whale', 'umbrella'], decor: ['palm', 'tikihut'],
       seq: ['@0', 'rail', 'hill', 'loop', 'twoway:2', 'hill', 'rail', 'sbend:L', '@0', 'loop', 'hill', 'rail', 'hill', '@1', 'loop', 'sbend:R', 'rail', 'hill', 'loop', '@1', 'hill', 'rail', 'loop', 'level'] },
-    { from: 'Honolulu', r: 2 }, { from: 'Honolulu', hunt: { main: 'volcano', extras: ['tikihut', 'surfboard'], sight: 'DIAMOND HEAD' } }],
+    { from: 'Honolulu', r: 2 }, { from: 'Honolulu', hunt: { main: 'diamondhead', extras: ['tikihut', 'surfboard'], sight: 'DIAMOND HEAD' } }],
   'Tokyo': [{ from: 'Tokyo', r: 1, hint: 'SHIBUYA!' }, { from: 'Tokyo', street: 'Shinjuku', feel: 'downtown', lm: 'redtower', hint: 'A GIANT MONSTER IS LOOSE IN SHINJUKU!' },
     { from: 'Tokyo', hunt: { main: 'kaiju', extras: ['redtower', 'pagoda'], sight: 'THE GIANT KAIJU', easy: true } },
     { from: 'Mount Fuji', hunt: { main: 'fuji', extras: ['torii', 'pagoda'], sight: 'MOUNT FUJI' } }],
@@ -386,18 +386,18 @@ const CITY_PLAN = {
   'Mexico City': [{ from: 'Mexico City', r: 1 }, { from: 'Mexico City', r: 3, lm: 'steppyramid' }, { from: 'Rio', street: 'Avenida Paulista, Sao Paulo', feel: 'downtown', hint: 'SAO PAULO, BRAZIL!' },
     { from: 'Rio', hunt: { main: 'redeemer', extras: ['stadium'], sight: 'CHRIST THE REDEEMER' } }],
   // Mars: just two, then pick any planet
-  'Mars': [{ from: 'Mars', r: 0 }, { from: 'Mars', hunt: { main: 'volcano', extras: [], sight: 'OLYMPUS MONS' } }],
+  'Mars': [{ from: 'Mars', r: 0 }, { from: 'Mars', hunt: { main: 'olympus', extras: [], sight: 'OLYMPUS MONS' } }],
   'Los Angeles': [
     { street: 'Venice Beach Boulevard', feel: 'beach', lm: 'ferris', hint: 'RAILS, JUMPS AND LOOPS TO THE PIER!', mid: ['ramp', 'rail'], end: ['ramp', 'rail'] },
     { street: 'Hollywood Boulevard', feel: 'downtown', lm: 'dinosaur', ground: 0x8fc46a, hint: 'GLUG THE STARS!', local: ['moviestar', 'filmcamera', 'person', 'lamppost', 'car', 'mascot'],
       decor: ['chinesetheater', 'artdeco', 'palm', 'artdeco', 'signhill', 'palm'], mid: ['crowd:moviestar', 'rail', 'ramp'], end: ['crowd:filmcamera', 'ramp', 'hint:NEXT STOP: THE HOLLYWOOD SIGN!'] },
-    { hunt: { main: 'chadsign', extras: ['observatory', 'tower'], sight: 'THE HOLLYWOOD SIGN', center: true }, sign: true },
+    { hunt: { main: 'chadsign', extras: ['observatory', 'cityhall'], sight: 'THE HOLLYWOOD SIGN', center: true }, sign: true },
     { street: 'The 101 to the 110 to the 10', feel: 'raceway', lm: 'policehq', steep: 0.16, ground: 0x7fb85a, chase: 'THE COPS ARE ON YOUR TAIL! RUN!', rollIn: 'ROLLING INTO DOWNTOWN L.A.!',
       local: ['policecar', 'cop', 'worker', 'bus', 'car', 'taxi'], seq: ['hint:THE 101 FREEWAY! DOWNHILL!', '@0', 'rail', 'sbend:L', 'twoway:2', 'loop', 'hill', 'rail', 'turn:R', '@0', 'twoway:3', 'sbend:R', 'loop', 'hill',
         'hint:FREEWAY CHANGE AHEAD! GRIND THE LEFT RAIL TO THE 110!', 'fork:L|THE 110', '@1', 'chase', 'twoway:3', 'hill', 'sbend:R', 'loop', 'crowd:worker', 'turn:L', 'hill', '@1', 'twoway:3', 'sbend:L', 'loop', 'rail', 'hill', 'turn:R',
         'hint:FREEWAY CHANGE AHEAD! GRIND THE RIGHT RAIL TO THE 10!', 'fork:R|THE 10', 'level', '@2', 'twoway:4', 'sbend:L', 'loop', 'turn:R',
         'hint:ROADBLOCK! GLUG THE COPS AND THE ARMY!', 'crowd:policecar', 'crowd:cop', 'crowd:soldier', 'crowd:tank', 'crowd:policecar', 'crowd:tank'] },
-    { hunt: { main: 'usbank', extras: ['bonaventure', 'tower'], sight: 'DOWNTOWN LOS ANGELES', easy: true }, last: true },
+    { hunt: { main: 'usbank', extras: ['bonaventure', 'cityhall'], sight: 'DOWNTOWN LOS ANGELES', easy: true }, last: true },
   ],
 };
 export const cityLen = (ci) => (CITY_PLAN[TOUR[ci].city] || []).length || TOUR_LEN;
@@ -476,18 +476,18 @@ const SIGNATURE = { raceway: 'hill', savanna: 'crowd', beach: 'crowd', freeway: 
 const FEEL_DECOR = { raceway: ['skyscraper', 'palm', 'skyscraper'], hills: ['hill', 'hill'], downhill: ['hill'], winding: ['hill', 'pine'], downtown: ['skyscraper', 'block'], park: ['pine', 'sakura', 'pine'], beach: ['palm', 'palm'], desert: ['cactus', 'hill', 'cactus'], jungle: ['jungletree', 'palm', 'fern', 'jungletree', 'stilthouse', 'palm', 'fern'], savanna: ['acacia', 'baobab', 'kopje', 'acacia', 'hut', 'acacia'] };
 const SURFACE = { dirt: [0xb9895a, 0xc49562], sand: [0xdcc594, 0xe6d1a2], stone: [0x9a958c, 0xa6a198], moon: [0x8d8f99, 0x999ca6], wave: [0x2aa8ec, 0x36b6f2] };
 // the other famous sights of each city: they stand in its landmark hunt (the last level there), smaller than the main one
-const SIGHTS = { 'Los Angeles': ['observatory'], 'Las Vegas': ['welcomesign'], 'San Francisco': ['lighthouse'], 'Vancouver': ['totem'], 'Toronto': ['stadium'], 'New York': ['empire', 'redbridge'],
-  'Mexico City': ['steppyramid'], 'Rio': ['stadium'], 'Santiago': ['radiotower'], 'Dublin': ['castle'], 'London': ['towerbridge', 'ferris'], 'Amsterdam': ['ship'], 'Paris': ['arch'], 'Berlin': ['gate'],
-  'Cairo': ['sphinx'], 'Beijing': ['pagoda'], 'Seoul': ['pagoda'], 'Tokyo': ['torii', 'pagoda'], 'Sydney': ['archbridge'], 'Miami': ['lighthouse'], 'Rome': ['arch', 'david'], 'Moscow': ['stalintower', 'matryoshkabig'], 'Siem Reap': ['pagoda'], 'Mount Fuji': ['torii', 'pagoda'], };
+const SIGHTS = { 'Los Angeles': ['observatory', 'cityhall'], 'Las Vegas': ['welcomesign'], 'San Francisco': ['lighthouse'], 'Vancouver': ['totem'], 'Toronto': ['stadium'], 'New York': ['empire', 'brooklyn'],
+  'Mexico City': ['steppyramid'], 'Rio': ['stadium'], 'Santiago': ['radiotower'], 'Dublin': ['castle'], 'London': ['towerbridge', 'londoneye'], 'Amsterdam': ['tallship'], 'Paris': ['arch'], 'Berlin': ['gate'],
+  'Cairo': ['sphinx'], 'Beijing': ['templeheaven'], 'Seoul': ['gyeongbok'], 'Tokyo': ['torii', 'pagoda'], 'Sydney': ['archbridge'], 'Miami': ['lighthouse'], 'Rome': ['arch', 'david'], 'Moscow': ['stalintower', 'matryoshkabig'], 'Siem Reap': ['bayon'], 'Mount Fuji': ['torii', 'pagoda'], };
 // the real names of each city's smaller sights, shown when one is glugged at the end of a street
 const SIGHT_NAMES = {
-  'Los Angeles': { ferris: 'THE SANTA MONICA PIER FERRIS WHEEL', observatory: 'GRIFFITH OBSERVATORY', tower: 'CITY HALL', dinosaur: "THE T. REX AT RIPLEY'S", policehq: 'LAPD HEADQUARTERS', usbank: 'THE U.S. BANK TOWER', bonaventure: 'THE BONAVENTURE HOTEL' }, 'Las Vegas': { welcomesign: 'THE WELCOME TO FABULOUS LAS VEGAS SIGN' },
+  'Los Angeles': { ferris: 'THE SANTA MONICA PIER FERRIS WHEEL', observatory: 'GRIFFITH OBSERVATORY', cityhall: 'CITY HALL', dinosaur: "THE T. REX AT RIPLEY'S", policehq: 'LAPD HEADQUARTERS', usbank: 'THE U.S. BANK TOWER', bonaventure: 'THE BONAVENTURE HOTEL' }, 'Las Vegas': { welcomesign: 'THE WELCOME TO FABULOUS LAS VEGAS SIGN' },
   'San Francisco': { lighthouse: 'THE ALCATRAZ LIGHTHOUSE' }, 'Vancouver': { totem: 'THE STANLEY PARK TOTEM POLES' }, 'Toronto': { stadium: 'THE ROGERS CENTRE' },
-  'New York': { empire: 'THE EMPIRE STATE BUILDING', redbridge: 'THE BROOKLYN BRIDGE' }, 'Mexico City': { steppyramid: 'THE PYRAMID OF THE SUN' }, 'Rio': { stadium: 'THE MARACANA STADIUM' },
-  'Santiago': { radiotower: 'TORRE ENTEL' }, 'Dublin': { castle: 'DUBLIN CASTLE' }, 'London': { towerbridge: 'TOWER BRIDGE', ferris: 'THE LONDON EYE' }, 'Amsterdam': { ship: 'THE TALL SHIP AMSTERDAM' },
-  'Paris': { arch: 'THE ARC DE TRIOMPHE' }, 'Berlin': { gate: 'THE BRANDENBURG GATE' }, 'Cairo': { sphinx: 'THE GREAT SPHINX' }, 'Beijing': { pagoda: 'THE TEMPLE OF HEAVEN' },
-  'Seoul': { pagoda: 'GYEONGBOKGUNG PALACE' }, 'Tokyo': { torii: 'THE MEIJI SHRINE GATE', pagoda: 'THE SENSO-JI PAGODA' }, 'Sydney': { archbridge: 'THE SYDNEY HARBOUR BRIDGE' },
-  'Miami': { lighthouse: 'THE CAPE FLORIDA LIGHTHOUSE' }, 'Rome': { arch: 'THE ARCH OF CONSTANTINE', david: "MICHELANGELO'S DAVID" }, 'Moscow': { stalintower: 'MOSCOW STATE UNIVERSITY', matryoshkabig: 'THE GIANT NESTING DOLL' }, 'Siem Reap': { pagoda: 'BAYON TEMPLE' }, 'Mount Fuji': { torii: 'THE SENGEN SHRINE GATE', pagoda: 'THE CHUREITO PAGODA' },
+  'New York': { empire: 'THE EMPIRE STATE BUILDING', brooklyn: 'THE BROOKLYN BRIDGE' }, 'Mexico City': { steppyramid: 'THE PYRAMID OF THE SUN' }, 'Rio': { stadium: 'THE MARACANA STADIUM' },
+  'Santiago': { radiotower: 'TORRE ENTEL' }, 'Dublin': { castle: 'DUBLIN CASTLE' }, 'London': { towerbridge: 'TOWER BRIDGE', londoneye: 'THE LONDON EYE' }, 'Amsterdam': { tallship: 'THE TALL SHIP AMSTERDAM' },
+  'Paris': { arch: 'THE ARC DE TRIOMPHE' }, 'Berlin': { gate: 'THE BRANDENBURG GATE' }, 'Cairo': { sphinx: 'THE GREAT SPHINX' }, 'Beijing': { templeheaven: 'THE TEMPLE OF HEAVEN' },
+  'Seoul': { gyeongbok: 'GYEONGBOKGUNG PALACE' }, 'Tokyo': { torii: 'THE MEIJI SHRINE GATE', pagoda: 'THE SENSO-JI PAGODA' }, 'Sydney': { archbridge: 'THE SYDNEY HARBOUR BRIDGE' },
+  'Miami': { lighthouse: 'THE CAPE FLORIDA LIGHTHOUSE' }, 'Rome': { arch: 'THE ARCH OF CONSTANTINE', david: "MICHELANGELO'S DAVID" }, 'Moscow': { stalintower: 'MOSCOW STATE UNIVERSITY', matryoshkabig: 'THE GIANT NESTING DOLL' }, 'Siem Reap': { bayon: 'BAYON TEMPLE' }, 'Mount Fuji': { torii: 'THE SENGEN SHRINE GATE', pagoda: 'THE CHUREITO PAGODA' },
 };
 export const sightName = (city, id) => (SIGHT_NAMES[city] || {})[id] || (TOUR.find((c) => c.city === city && c.landmark === id) || {}).sight || (THINGS[id] ? 'THE ' + THINGS[id].name.toUpperCase() : '');
 // the space set-pieces each planet is built from (see city-level.js: pads, rings, vortex, drift, rain, portal)
@@ -892,13 +892,13 @@ export function rocketStory() {
 // what Chad renames everything when he puts a city back together
 const CHAD_NAMES = {
   'Los Angeles': [['chadsign', 'CHADWOOD'], ['usbank', 'THE CHAD BANK TOWER'], ['ferris', 'THE CHAD WHEEL'], ['dinosaur', 'T. CHAD'], ['fwy:CHAD 101', 'THE CHAD 101 & CHAD 110']],
-  London: [['clocktower', 'BIG CHAD'], ['towerbridge', 'CHAD BRIDGE'], ['castle', 'EDINBURGH CHADSLE'], ['lighthouse', 'CHADBEG LIGHTHOUSE']],
+  London: [['clocktower', 'BIG CHAD'], ['towerbridge', 'CHAD BRIDGE'], ['castle', 'EDINBURGH CHADSLE'], ['poolbeg', 'CHADBEG LIGHTHOUSE']],
   Berlin: [['tvtower', 'THE CHAD TV TOWER'], ['windmill', 'THE CHADMILL'], ['gate', 'THE CHADENBURG GATE']],
   Moscow: [['basils', "SAINT CHAD'S CATHEDRAL"], ['stalintower', 'CHAD STATE UNIVERSITY'], ['matryoshkabig', 'THE CHADRYOSHKA']],
-  Beijing: [['greatwall', 'THE GREAT WALL OF CHAD'], ['pagoda', 'THE TEMPLE OF CHAD']],
+  Beijing: [['greatwall', 'THE GREAT WALL OF CHAD'], ['templeheaven', 'THE TEMPLE OF CHAD']],
   Tokyo: [['fuji', 'MOUNT CHADJI'], ['kaiju', 'CHADZILLA'], ['redtower', 'CHAD TOWER']],
-  Honolulu: [['volcano', 'DIAMOND CHAD']], 'Mexico City': [['redeemer', 'CHAD THE REDEEMER'], ['steppyramid', 'THE PYRAMID OF THE CHAD'], ['angel', 'THE ANGEL OF CHADEPENDENCE']],
-  Miami: [['ship', 'THE CHAD CRUISE SHIP'], ['lighthouse', 'THE CAPE CHAD LIGHTHOUSE']],
+  Honolulu: [['diamondhead', 'DIAMOND CHAD']], 'Mexico City': [['redeemer', 'CHAD THE REDEEMER'], ['steppyramid', 'THE PYRAMID OF THE CHAD'], ['angel', 'THE ANGEL OF CHADEPENDENCE']],
+  Miami: [['cruiseship', 'THE CHAD CRUISE SHIP'], ['lighthouse', 'THE CAPE CHAD LIGHTHOUSE']],
 };
 /** The end of a whole city: Chad spits out everyone he swallowed and puts every landmark back, with CHAD all over it. */
 export function chadifyStory(city) {
