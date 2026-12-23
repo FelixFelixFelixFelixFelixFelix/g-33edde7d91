@@ -81,6 +81,26 @@ export const BALLS = [
   { id: 'cosmic',  name: 'Cosmic Ball',    color: 0x5a6cff, perk: 'Faster, bigger, higher',  power: { speed: 1.06, start: 1.1, jump: 1.15, grow: 1.08 }, city: 'The Universe' },
 ];
 
+// Outfits: Chad's shirt, trousers, shoes and trim in new colours (his face and hair stay his own). They are won as the game goes on:
+// by finishing a place, winning Clanker race cups, or bought with coins or tokens. dots = small squares on the shirt.
+export const OUTFITS = [
+  { id: 'classic', name: 'Classic Red',   shirt: 0xe8201c, pants: 0x1a1a1e, shoes: 0xe8201c, trim: 0xffd23c },
+  { id: 'sunset',  name: 'Sunset Tee',    shirt: 0xff8a2a, pants: 0x4a2c1a, shoes: 0xfff2d8, trim: 0xffe45c, city: 'Los Angeles' },
+  { id: 'mint',    name: 'Minty Fresh',   shirt: 0x58e0b0, pants: 0x1f2f5c, shoes: 0xffffff, trim: 0xffffff, coins: 600 },
+  { id: 'roller',  name: 'High Roller',   shirt: 0x7a3cff, pants: 0x17131f, shoes: 0xffd23c, trim: 0xffd23c, city: 'Las Vegas' },
+  { id: 'bubble',  name: 'Bubblegum',     shirt: 0xff7ac8, pants: 0x7b46d8, shoes: 0xff7ac8, trim: 0xffffff, dots: 0xffffff, coins: 900 },
+  { id: 'beach',   name: 'Beach Day',     shirt: 0x2fc4e8, pants: 0xe8cf9a, shoes: 0xffffff, trim: 0xffe45c, dots: 0xfff27a, city: 'Honolulu' },
+  { id: 'ninja',   name: 'Night Roller',  shirt: 0x3a3a48, pants: 0x121218, shoes: 0x3a3a48, trim: 0xff3e4e, coins: 1500 },
+  { id: 'chic',    name: 'Very Chic',     shirt: 0x24357a, pants: 0xefe6d2, shoes: 0xe8201c, trim: 0xffffff, city: 'Paris' },
+  { id: 'neon',    name: 'Neon Racer',    shirt: 0x9dff2e, pants: 0x15151c, shoes: 0xff3ed0, trim: 0xff3ed0, city: 'Tokyo' },
+  { id: 'royal',   name: 'Royal Robes',   shirt: 0xb0162c, pants: 0x3a1a6e, shoes: 0xffd23c, trim: 0xffd23c, dots: 0xffd23c, city: 'London' },
+  { id: 'clank',   name: 'Clanker Fan',   shirt: 0xaab4c6, pants: 0x48506a, shoes: 0x4fe8ff, trim: 0x4fe8ff, cup: 2 },
+  { id: 'astro',   name: 'Astro Suit',    shirt: 0xf4f4f8, pants: 0xdcdce6, shoes: 0xff7a1a, trim: 0xff7a1a, city: 'Space' },
+  { id: 'jungle',  name: 'Jungle Scout',  shirt: 0x5c9a3a, pants: 0x6a4a2a, shoes: 0x3a2a1a, trim: 0xf2e2a0, tokens: 6 },
+  { id: 'champ',   name: 'Gold Champion', shirt: 0xffc21a, pants: 0xffffff, shoes: 0xffc21a, trim: 0xffffff, tokens: 18 },
+  { id: 'cosmic',  name: 'Cosmic Kid',    shirt: 0x2a1f6e, pants: 0x100c2c, shoes: 0x6fe8ff, trim: 0x6fe8ff, dots: 0xfff27a, city: 'The Universe' },
+];
+
 export const DAILY = [
   { coins: 100 }, { coins: 150 }, { keys: 1 }, { coins: 250 }, { coins: 350 }, { keys: 2 }, { coins: 500, hat: 'halo' },
 ];

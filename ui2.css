@@ -175,3 +175,69 @@ body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate;
 /* the place card at the top of the map, when a locked place is tapped: red, with a quick shake */
 #hub-card.deny { background: linear-gradient(#ff8a8a, #e23d5a) !important; animation: hubDeny .4s; }
 @keyframes hubDeny { 0%, 100% { transform: translateX(-50%); } 20% { transform: translateX(calc(-50% - 9px)); } 40% { transform: translateX(calc(-50% + 9px)); } 60% { transform: translateX(calc(-50% - 6px)); } 80% { transform: translateX(calc(-50% + 6px)); } }
+
+/* Garden: choosing which Clanker goes into a game */
+.feed-grid.cpk-grid { grid-template-columns: 1fr 1fr; max-height: 46vh; overflow-y: auto; }
+.cpk-grid .cpk-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 4px; font-family: 'Lilita One'; color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.cpk-grid .cpk-head b { font-size: 19px; } .cpk-grid .cpk-head span { font-size: 15px; color: #ffd23f; }
+.cpk-grid button { display: flex; flex-direction: column; gap: 2px; min-height: 54px; justify-content: center; box-shadow: 0 3px 0 var(--ink); }
+.cpk-grid button b { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.cpk-grid button small { font-size: 11.5px; opacity: .8; }
+.cpk-grid button.sel { background: #fff3b8; }
+.cpk-grid button.cpk-back { grid-column: 1 / -1; min-height: 38px; align-items: center; font-family: 'Lilita One'; font-size: 15px; background: #e9e4f5; }
+
+/* Wardrobe: a heading for each part of the sheet, and the little shirt-and-trousers swatch of an outfit */
+.sheet-part { margin: 10px 2px 6px; font-family: 'Lilita One'; font-size: 19px; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
+.sheet-part small { font-family: 'Fredoka'; font-size: 13px; opacity: .65; }
+.fitsw { position: relative; display: block; width: 46px; height: 50px; margin: 2px auto 4px; }
+.fitsw i { position: absolute; display: block; border: 3px solid var(--ink); box-sizing: border-box; }
+.fitsw i:nth-child(1) { left: 0; right: 0; top: 0; height: 28px; background: var(--sh); border-radius: 5px 5px 0 0; box-shadow: inset 0 6px 0 var(--tr); }
+.fitsw i:nth-child(2) { left: 7px; width: 14px; top: 25px; height: 25px; background: linear-gradient(var(--pa) 0 62%, var(--so) 62%); }
+.fitsw i:nth-child(3) { right: 7px; width: 14px; top: 25px; height: 25px; background: linear-gradient(var(--pa) 0 62%, var(--so) 62%); }
+.tile.locked .fitsw { filter: saturate(.55) brightness(.92); }
+.sheet-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 2px 10px; }
+.sheet-scroll .grid3 { flex: none; overflow: visible; max-height: none; height: auto; }
+
+/* Ranking boards */
+#board { position: fixed; inset: 0; z-index: 9000; background: rgba(20, 14, 44, .72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#board[hidden] { display: none; }
+.board-card { width: min(100%, 420px); max-height: 86vh; display: flex; flex-direction: column; gap: 8px; background: #fff8ea; border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 7px 0 var(--ink); padding: 12px 12px 14px; }
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.board-head small { display: inline-block; font-family: 'Lilita One'; font-size: 12px; letter-spacing: .06em; color: #fff; background: #ff4f9a; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; }
+.board-head h2 { margin: 3px 0 0; font-family: 'Lilita One'; font-weight: 400; font-size: 22px; line-height: 1.05; color: var(--ink); }
+#board-rows { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; min-height: 60px; }
+.brow { display: flex; align-items: center; gap: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 5px 10px; font-family: 'Lilita One'; font-size: 16px; color: var(--ink); }
+.brow i { flex: 0 0 28px; height: 28px; display: grid; place-items: center; font-style: normal; font-size: 14px; background: #e9e4f5; border: 2px solid var(--ink); border-radius: 8px; }
+.brow b { flex: 1; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brow span { font-size: 17px; } .brow small { font-family: 'Fredoka'; font-size: 11px; opacity: .6; }
+.brow.top1 i { background: #ffd23f; } .brow.top2 i { background: #d6dcec; } .brow.top3 i { background: #ffb37a; }
+.brow.me { background: #fff3b8; } .brow.gap { margin-top: 8px; } .brow.none { justify-content: center; text-align: center; background: #f1ecfa; } .brow.none b { white-space: normal; font-size: 15px; }
+#board-note { margin: 0; font-family: 'Fredoka'; font-size: 13px; line-height: 1.3; color: #5a5278; text-align: center; }
+#board-rename { align-self: center; }
+.res-world { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 2px; padding: 6px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); font-family: 'Lilita One'; color: var(--ink); }
+.res-world[hidden] { display: none; }
+.res-world b { font-weight: 400; font-size: 15px; } .res-world span { flex: 1; text-align: left; font-size: 18px; } .res-world small { font-size: 13px; color: #fff; background: #6a5cf0; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; }
+.res-world.new { background: #fff3b8; } .res-world.new b { color: #ff2f7a; }
+#arcade-board { justify-content: center; width: auto; margin: 0 auto 10px; font-size: 15px; }
+.stage-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.stage-boards button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 5px 8px; font-family: 'Lilita One'; color: var(--ink); text-align: left; min-width: 0; }
+.stage-boards button b { font-weight: 400; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage-boards button span { font-size: 15px; color: #6a5cf0; }
+
+/* Rival Race: the mini-map down the left side of the screen, and the place above it */
+#hud-race { position: absolute; left: 10px; top: 24%; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#hud-race[hidden] { display: none; }
+.race-place { display: flex; flex-direction: column; align-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); padding: 2px 8px 3px; font-family: 'Lilita One'; color: var(--ink); line-height: 1; }
+.race-place b { font-weight: 400; font-size: 22px; } .race-place small { font-size: 11px; opacity: .7; }
+.race-place b.bump { animation: pop-in .3s cubic-bezier(.2, 2, .4, 1); }
+.race-track { position: relative; width: 16px; height: 30vh; background: #2b2350; border: 3px solid var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 2px #4a3f9a; }
+.race-flag { position: absolute; left: -5px; right: -5px; top: -4px; height: 8px; border: 2px solid var(--ink); background: repeating-linear-gradient(90deg, #fff 0 5px, #1b1340 5px 10px); }
+.race-dot { position: absolute; left: 50%; bottom: 0; width: 22px; height: 22px; margin-left: -11px; display: grid; place-items: center; border: 2.5px solid var(--ink); border-radius: 5px; font-family: 'Lilita One'; font-size: 12px; color: var(--ink); transition: bottom .25s linear; }
+.race-dot.me { width: 36px; height: 26px; margin-left: -18px; background: #2f8cf0; color: #fff; font-size: 11px; z-index: 2; box-shadow: 0 2px 0 var(--ink); }
+
+/* tile pictures taken from the 3D models, and the plain question mark of a thing not found yet */
+.tile img.thumb, .trophy img.thumb { display: block; width: 62px; height: 62px; margin: 0 auto 3px; border: 3px solid var(--ink); border-radius: 12px; background: #cfeaff; object-fit: cover; }
+.qm { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto; font-style: normal; font-family: 'Lilita One'; font-size: 26px; line-height: 1; color: #8a80ad; background: #d9d2ea; border: 3px solid #a79fc4; border-radius: 12px; }
+.tile .big .ic, .trophy .big .ic { width: 46px; height: 46px; display: block; margin: 0 auto; }
+#album-grid, #trophies-grid { grid-auto-rows: max-content; } #album-grid .tile { min-height: 124px; }
+.tile.locked .big:has(.qm), .trophy.locked .big:has(.qm) { filter: none; opacity: 1; }
+.cpk-grid .cpk-head { color: var(--ink); text-shadow: none; } .cpk-grid .cpk-head span { color: #e0267c; }

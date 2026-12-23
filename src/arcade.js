@@ -7,7 +7,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { save, persist } from './save.js';
 import { sfx, haptic } from './audio.js';
-import { makeHero, setHeroSize, animateHero } from './city-models.js';
+import { makeHero, setHeroSize, animateHero, makeThing } from './city-models.js';
+import { THINGS } from './things.js';
 import { textSprite } from './models.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), OCT = new THREE.CylinderGeometry(1, 1, 1, 8);
@@ -63,9 +64,55 @@ export class Arcade {
     for (let d = 25; d <= 1200; d += 25) { this.box(bas(d % 100 ? 0xffffff : 0xffd23f), 30, 0.06, d % 100 ? 0.5 : 1.2, 0, 0.04, -230 - d); if (d % 50 === 0) { const sp = textSprite(d + ' m', { size: 64 }); sp.scale.multiplyScalar(d % 100 ? 1.6 : 2.6); sp.position.set(17, 4, -230 - d); this.group.add(sp); } }
     { const best = (records('longjump')[0] || {}).v; if (best) { const f = this.box(bas(0xff3e6e), 30, 0.08, 0.9, 0, 0.06, -230 - best), sp = textSprite('YOUR BEST', { size: 64, color: '#ff8fb0' }); sp.scale.multiplyScalar(2); sp.position.set(-15, 5, -230 - best); this.group.add(sp); this.bestM = f; } }
     for (let i = 0; i < 26; i++) { const k = 6 + (i * 37 % 9); this.box(bas(0xffffff), k * 2.4, k * 0.7, k, (i % 2 ? 1 : -1) * (40 + (i * 53 % 80)), 30 + (i * 29 % 60), -i * 55); }
+    this.dressLongjump(W);
     const R = 1.2; this.R = R; this.h = this.hero(R);
     this.j = { s: 0, x: 0, v: 14, chain: 0, best: 0, phase: 'ready', y: 0, vy: 0, vz: 0, z: 0, power: 0, mt: 0, roll: 0, trick: 0, steer: 0 };
     this.hud('TAP TO GO!', 'Steer over the green boosters');
+  }
+  /* The Long Jump stadium: ground under everything, a start gate and a launch arch, stands with a crowd by the kicker, fans and flags
+     down the field, trees and houses along both sides, the landmarks Chad has glugged standing at every 100 m, hills behind, balloons above. */
+  dressLongjump(W) {
+    const G = this.group, rnd = (() => { let n = 9173; return () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; }; })();
+    const prop = (id, h, x, z, yaw = 0) => { if (!THINGS[id]) return null; let m; try { m = makeThing(id, 0); } catch (e) { return null; } const b = new THREE.Box3().setFromObject(m), k = h / Math.max(0.001, b.max.y - b.min.y); m.scale.multiplyScalar(k); m.position.set(x, -b.min.y * k, z); m.rotation.y = yaw; G.add(m); return m; };
+    this.box(lam(0x69c94c), 900, 1, 2100, 0, -0.62, -700); /* the land all round, a shade darker than the lawn */
+    this.box(lam(0x7ed957), 90, 1, 300, 0, -0.5, -80); /* lawn under the ramp */
+    for (let z = 60; z > -1500; z -= 60) this.box(lam(0x72cf50), 90, 0.04, 30, 0, 0.02, z - 230); /* mown stripes */
+    /* start gate at the top of the ramp, launch arch over the lip of the kicker */
+    for (const [sAt, col, word] of [[16, 0xff5d8f, 'GO!'], [226, 0xffd23f, 'LAUNCH!']]) { const y = this.rampY(sAt);
+      for (const sd of [-1, 1]) this.box(lam(0x3d3180), 1.2, 9, 1.2, sd * (W / 2 + 1.2), y + 4.5, -sAt);
+      this.box(lam(col), W + 4.6, 2.2, 1.4, 0, y + 9.6, -sAt); const sp = textSprite(word, { size: 72 }); sp.scale.multiplyScalar(1.5); sp.position.set(0, y + 9.7, -sAt + 0.9); G.add(sp);
+      for (let i = 0; i < 6; i++) this.box(bas(i % 2 ? 0xffffff : 0x1b1340), (W + 4.6) / 6, 0.5, 1.5, -(W + 4.6) / 2 + (i + 0.5) * (W + 4.6) / 6, y + 8.25, -sAt); }
+    /* the crowd: box people in one batch, each its own colour */
+    const spots = [], seat = (x, y, z) => spots.push([x, y, z]);
+    for (const sd of [-1, 1]) { /* stepped stands either side of the kicker and the first stretch of the field */
+      for (let t = 0; t < 5; t++) { this.box(lam(t % 2 ? 0x5a4fb0 : 0x4a3f9a), 5, 2 + t * 2.2, 190, sd * (W / 2 + 9 + t * 5), 1 + t * 1.1, -250);
+        for (let z = -158; z > -342; z -= 2.2) if (rnd() < 0.86) seat(sd * (W / 2 + 9 + t * 5 + (rnd() - 0.5) * 3), 2 + t * 2.2, z + (rnd() - 0.5)); }
+      this.box(lam(0xff5d8f), 1.2, 16, 192, sd * (W / 2 + 32.6), 8, -250); /* a tall back wall, open to the sky so the crowd shows */
+      for (let z = -165; z >= -335; z -= 34) { this.box(lam(0x3d3180), 0.8, 24, 0.8, sd * (W / 2 + 33), 12, z); this.box(bas(0xfff6c8), 5, 2.4, 0.6, sd * (W / 2 + 31.5), 24, z); } /* floodlights */
+      for (let z = -360; z > -1440; z -= 3.1) if (rnd() < 0.5) seat(sd * (17.5 + rnd() * 3), 0, z); /* fans along the rope, all the way down */
+      this.box(lam(0xffffff), 0.3, 1.1, 1090, sd * 16.4, 0.55, -895); /* the rope fence */
+    }
+    { const n = spots.length, body = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ flatShading: true }), n), head = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ flatShading: true }), n), o = new THREE.Object3D(), c = new THREE.Color();
+      const shirts = [0xff5d8f, 0xffd23f, 0x4fc8ff, 0x7ed957, 0xff8a3c, 0xb07aff, 0xffffff, 0xff4040], skins = [0xf2c9a0, 0xd9a273, 0xa9714b, 0x7a4f33, 0xffdcb8];
+      spots.forEach(([x, y, z], i) => { const up = rnd() < 0.3 ? 0.35 : 0; o.position.set(x, y + 0.75 + up, z); o.scale.set(0.9, 1.5, 0.6); o.rotation.set(0, 0, 0); o.updateMatrix(); body.setMatrixAt(i, o.matrix); body.setColorAt(i, c.setHex(shirts[(rnd() * shirts.length) | 0]));
+        o.position.set(x, y + 1.95 + up, z); o.scale.set(0.8, 0.8, 0.8); o.updateMatrix(); head.setMatrixAt(i, o.matrix); head.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0])); });
+      body.frustumCulled = head.frustumCulled = false; G.add(body, head); }
+    /* a flag pole each side at every 100 m, in the colour of that mark */
+    for (let d = 100; d <= 1200; d += 100) for (const sd of [-1, 1]) { const z = -230 - d, col = [0xff5d8f, 0x4fc8ff, 0xffd23f, 0x7ed957][(d / 100) % 4]; this.box(lam(0xe9ecf5), 0.35, 12, 0.35, sd * 16.4, 6, z); this.box(lam(col), 3.4, 2, 0.15, sd * 16.4 + 1.9, 10.8, z); }
+    /* the glugged landmarks stand along the field, one at every 100 m; until there are enough, big buildings fill in */
+    const won = Object.keys(save.gulpedia || {}).filter((id) => THINGS[id] && THINGS[id].lm), fill = ['tower', 'lighthouse', 'stadium', 'apartment', 'castle', 'ferris'];
+    for (let i = 0; i < 12; i++) { const d = 100 * (i + 1), sd = i % 2 ? 1 : -1, id = won.length ? (i < won.length ? won[i] : fill[i % fill.length]) : fill[i % fill.length]; prop(id, 26 + (i % 3) * 5, sd * 46, -230 - d, sd > 0 ? -0.9 : 0.9); }
+    /* trees and houses down both sides */
+    for (let z = 40; z > -1500; z -= 21) for (const sd of [-1, 1]) { const r = rnd(), far = z > -150 ? 34 : 27; prop(r < 0.62 ? 'tree' : r < 0.86 ? 'house' : 'apartment', r < 0.62 ? 6 + rnd() * 5 : r < 0.86 ? 7.5 : 15, sd * (far + rnd() * 9 + (r >= 0.86 ? 34 : 0)), z + rnd() * 9, rnd() * 6.28); }
+    /* stepped hills behind it all */
+    for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, z = 120 - i * 105, w = 70 + rnd() * 60, hh = 26 + rnd() * 34, x = sd * (150 + rnd() * 60);
+      for (let k = 0; k < 4; k++) this.box(lam([0x5fae4a, 0x6dba55, 0x8a93a8, 0xffffff][k]), w * (1 - k * 0.24), hh / 4, w * (1 - k * 0.24), x, hh / 8 + k * hh / 4, z); }
+    /* hot-air balloons, built from boxes: they bob slowly */
+    this.balloons = [];
+    for (let i = 0; i < 9; i++) { const g = new THREE.Group(), col = [0xff5d8f, 0xffd23f, 0x4fc8ff, 0xb07aff, 0xff8a3c][i % 5], k = 3.2 + rnd() * 2.2;
+      for (const [w, hh, y, c2] of [[0.62, 0.3, 1.25, col], [0.92, 0.36, 0.92, 0xffffff], [1, 0.5, 0.5, col], [0.86, 0.34, 0.1, 0xffffff], [0.58, 0.3, -0.2, col]]) { const b = new THREE.Mesh(BOX, lam(c2)); b.scale.set(w * 2, hh, w * 2); b.position.y = y; g.add(b); }
+      const bk = new THREE.Mesh(BOX, lam(0x8a5a2b)); bk.scale.set(0.42, 0.3, 0.42); bk.position.y = -0.85; g.add(bk); for (const dx of [-0.17, 0.17]) { const rp = new THREE.Mesh(BOX, lam(0x3a2a1a)); rp.scale.set(0.04, 0.42, 0.04); rp.position.set(dx, -0.52, 0); g.add(rp); }
+      g.scale.setScalar(k); g.position.set((i % 2 ? 1 : -1) * (28 + rnd() * 50), 26 + rnd() * 40, -120 - i * 150 - rnd() * 60); g.userData.y0 = g.position.y; g.userData.ph = rnd() * 6; G.add(g); this.balloons.push(g); }
   }
   pointer_longjump(kind, e) { const j = this.j;
     if (kind === 'down') { this.px0 = e.clientX; this.x0 = j.x; if (j.phase === 'ready') { j.phase = 'run'; sfx.boost(); } else if (j.phase === 'meter') { j.power = 1 - Math.abs(1 - 2 * ((j.mt * 1.9) % 1)); this.launch(); } else if (j.phase === 'fly' && this.t - (j.trT || 0) > 0.45) { j.trT = this.t; j.trick++; j.spin = 0.45; sfx.star(Math.min(2, j.trick - 1)); haptic(15); this.hud('', ['BACKFLIP!', 'BARREL ROLL!', 'HELICOPTER!'][j.trick % 3] + '  +' + j.trick * 2 + ' m'); } else if (j.phase === 'done' && this.t - j.doneT > 1.2) this.onEnd({ again: true }); }
@@ -82,6 +129,7 @@ export class Arcade {
       if (j.y <= R) { j.y = R; j.phase = 'land'; j.dist = j.z - 230 + j.trick * 2; j.landT = t; j.vz *= 0.6; sfx.bonk ? sfx.bonk() : sfx.tick(); haptic(50); if (this.g.fx) this.g.fx.shake(0.6); this.burst(j.x, 0.5, -j.z, [0x7ed957, 0xffffff, 0xffd23f], 24, { speed: 9 }); }
       else this.hud('', Math.max(0, Math.round(j.z - 230)) + ' m'); }
     else if (j.phase === 'land') { j.vz = Math.max(0, j.vz - 26 * dt); j.z += j.vz * dt; j.roll += j.vz * dt / R; if (t - j.landT > 1.1) { j.phase = 'done'; j.doneT = t; const d = Math.round(j.dist * 10) / 10, old = (records('longjump')[0] || {}).v || 0; this.finish(d, `${d} m` + (d > old ? ' · NEW RECORD!' : '') + ` · best chain ${j.best} of 9`); } }
+    for (const b of this.balloons || []) { b.position.y = b.userData.y0 + Math.sin(t * 0.6 + b.userData.ph) * 1.6; b.rotation.y = t * 0.12 + b.userData.ph; }
     const onRamp = j.phase === 'ready' || j.phase === 'run' || j.phase === 'meter', z = onRamp ? j.s : j.z, y = onRamp ? this.rampY(j.s) + R : j.y;
     h.position.set(j.x, y, -z); h.rotation.set(0, Math.PI, 0); if (j.spin > 0) { const f = (1 - j.spin / 0.45) * TAU, k = j.trick % 3; if (k === 1) h.rotation.x = f; else if (k === 2) h.rotation.z = f; else h.rotation.y = Math.PI + f * 2; }
     animateHero(h, dt, t, { speed: onRamp ? j.v : j.vz, air: j.phase === 'fly', roll: j.roll, cheer: j.phase === 'done' });

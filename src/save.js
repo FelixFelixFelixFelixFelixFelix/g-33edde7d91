@@ -1,11 +1,11 @@
 // Player profile, persisted in localStorage.
-import { EVOLVE_XP, FORMS, STAGE2, STAGE3, DAILY, SECRETS, BALLS, citiesCleared } from './data.js';
+import { EVOLVE_XP, FORMS, STAGE2, STAGE3, DAILY, SECRETS, BALLS, OUTFITS, citiesCleared } from './data.js';
 
 const KEY = 'gulpopolis.save.v1';
 const fresh = () => ({
   coins: 0, tokens: 0, keys: 0, level: 0, stars: {}, splats: 0, runs: 0,
   form: 'gobling', xp: 0, diet: { plain: 0, spicy: 0, sweet: 0, frosty: 0 },
-  album: ['gobling'], hats: ['none'], hat: 'none', balls: ['glass'], ball: 'glass', secrets: [], pets: 0, generation: 1,
+  album: ['gobling'], hats: ['none'], hat: 'none', balls: ['glass'], ball: 'glass', outfits: ['classic'], outfit: 'classic', secrets: [], pets: 0, generation: 1,
   daily: { last: '', streak: 0 }, seenComic: false,
   settings: { sfx: true, music: true, haptics: true, calm: false, musicVol: 1, sfxVol: 1 },
   list: 30, // which level list the star and level numbers refer to
@@ -95,6 +95,18 @@ export function syncBalls() {
   for (const b of BALLS) {
     if (save.balls.includes(b.id)) continue;
     if ((b.city && cities.includes(b.city)) || (b.gifts && gifts >= b.gifts)) { save.balls.push(b.id); fresh.push(b); }
+  }
+  if (fresh.length) persist();
+  return fresh;
+}
+
+/** Hand out every outfit the player has won so far (places finished, Clanker cups); returns the ones that are new. */
+export function syncOutfits() {
+  const cities = citiesCleared(save.level), cup = (save.garden && save.garden.cup) || 0, fresh = [];
+  if (!Array.isArray(save.outfits)) save.outfits = ['classic'];
+  for (const o of OUTFITS) {
+    if (save.outfits.includes(o.id)) continue;
+    if ((o.city && cities.includes(o.city)) || (o.cup && cup >= o.cup)) { save.outfits.push(o.id); fresh.push(o); }
   }
   if (fresh.length) persist();
   return fresh;

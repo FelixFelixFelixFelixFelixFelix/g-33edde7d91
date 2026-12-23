@@ -87,6 +87,7 @@
       <div class="chip"><span>💎</span><b id="hud-gems">0</b></div>
       <div class="chip"><span>🔑</span><b id="hud-keys">0</b></div>
     </div>
+    <div id="hud-race" hidden><div class="race-place"><b id="race-place">1st</b><small>of 4</small></div><div class="race-track" id="race-track"><i class="race-flag"></i></div></div>
     <div id="hud-power" class="powerchip"></div>
     <div id="hud-task" class="taskpill"></div>
     <div id="hud-ruler" class="rulerpill"></div>
@@ -119,6 +120,7 @@
       <div class="meal" id="res-meal"></div>
       <div class="stars" id="res-stars"><span>★</span><span>★</span><span>★</span></div>
       <div class="stat-row"><div class="stat"><small>Glugged</small><b id="res-grumps">0/0</b></div><div class="stat"><small>Size</small><b id="res-chonk">0</b></div><div class="stat"><small>Coins</small><b id="res-coins">+0</b></div></div>
+      <button class="res-world" id="res-world" hidden></button>
       <button class="btn small" id="res-more">See the full score ▾</button>
       <div class="res-rows" id="res-rows"></div>
       <div class="growth small"><div class="growth-head"><b id="res-form"></b><span id="res-next"></span></div><div class="bar"><i id="res-growth"></i></div></div>
@@ -157,7 +159,7 @@
 
   <!-- Panels -->
   <section id="balls" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Balls</h2><button class="x" data-close>✕</button></div><p class="sub" id="balls-sub"></p><div class="grid3" id="balls-grid"></div></div></section>
-  <section id="hats" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Hats</h2><div class="chip"><span>🪙</span><b id="hats-coins">0</b></div><button class="x" data-close>✕</button></div><div class="grid3" id="hats-grid"></div></div></section>
+  <section id="hats" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Wardrobe</h2><div class="chip"><span>🪙</span><b id="hats-coins">0</b></div><button class="x" data-close>✕</button></div><div class="sheet-scroll"><h3 class="sheet-part">Outfits <small id="outfits-sub"></small></h3><div class="grid3" id="outfits-grid"></div><h3 class="sheet-part">Hats <small id="hats-sub"></small></h3><div class="grid3" id="hats-grid"></div></div></div></section>
   <section id="album" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Glugpedia</h2><b id="album-count"></b><button class="x" data-close>✕</button></div><p class="sub">Everything the orb has ever glugged. Grow bigger to find the rest.</p><div class="grid3" id="album-grid"></div><button class="btn" id="new-egg" hidden>🥚 Hatch a new egg</button></div></section>
   <section id="cards" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Postcards</h2><b id="cards-count"></b><button class="x" data-close>✕</button></div><p class="sub">Glug a city's landmark to collect its postcard. Tap one to see its story again.</p><div class="grid3" id="cards-grid"></div></div></section>
   <section id="map" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Map</h2><b id="map-stars"></b><button class="x" data-close>✕</button></div><div id="map-list" class="maplist"></div></div></section>
@@ -172,7 +174,7 @@
   <section id="coll" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Collection</h2><button class="x" data-close>✕</button></div><div class="menu-grid">
     <button class="menu-tile c1" data-open="trophies"><span data-ic="coll"></span><b>Trophies</b><small>Landmarks in 3D</small></button>
     <button class="menu-tile c2" data-open="balls"><span data-ic="balls"></span><b>Balls</b><small>Pick your ball</small></button>
-    <button class="menu-tile c3" data-open="hats"><span data-ic="hats"></span><b>Hats</b><small>Dress Chad up</small></button>
+    <button class="menu-tile c3" data-open="hats"><span data-ic="hats"></span><b>Wardrobe</b><small>Outfits and hats</small></button>
     <button class="menu-tile c4" data-open="album"><span data-ic="album"></span><b>Glugpedia</b><small>Everything glugged</small></button>
     <button class="menu-tile c5" data-open="cards"><span data-ic="cards"></span><b>Postcards</b><small>One per city</small></button>
     <button class="menu-tile c6" data-open="secrets"><span data-ic="star"></span><b>Golden Finds</b><small>Hidden secrets</small></button>
@@ -187,7 +189,9 @@
   <section id="trophies" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Trophy Room</h2><button class="x" data-close>✕</button></div><p class="sub" id="trophies-sub"></p><div class="grid3" id="trophies-grid"></div></div></section>
   <section id="trophy-view" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2 id="tv-name">Trophy</h2><button class="x" id="tv-close">✕</button></div><p class="sub" id="tv-sub"></p><canvas id="tv-canvas"></canvas><p class="sub">Drag to spin it round</p></div></section>
   <section id="records" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Records</h2><button class="x" data-close>✕</button></div><div id="records-list" class="list"></div></div></section>
-  <section id="arcade" class="screen pass"><div class="garden-top"><button class="btn small" id="arcade-back">◂ Back</button><div class="chip"><b id="arcade-name"></b></div></div><div id="arcade-main"></div><div id="arcade-sub"></div><div id="arcade-meter"><i></i></div><div id="arcade-end" hidden><h2 id="arcade-score"></h2><p id="arcade-place"></p><div class="row"><button class="btn primary" id="arcade-again">Play again</button><button class="btn" id="arcade-quit">Done</button></div></div></section>
+  <!-- a ranking board: the world's top ten when the game is online, this phone's best runs until then -->
+  <div id="board" hidden><div class="board-card"><div class="board-head"><div><small id="board-kind"></small><h2 id="board-name"></h2></div><button class="x" id="board-x">✕</button></div><div id="board-rows"></div><p id="board-note"></p><button class="btn small" id="board-rename"></button></div></div>
+  <section id="arcade" class="screen pass"><div class="garden-top"><button class="btn small" id="arcade-back">◂ Back</button><div class="chip"><b id="arcade-name"></b></div></div><div id="arcade-main"></div><div id="arcade-sub"></div><div id="arcade-meter"><i></i></div><div id="arcade-end" hidden><h2 id="arcade-score"></h2><p id="arcade-place"></p><button class="res-world" id="arcade-board"></button><div class="row"><button class="btn primary" id="arcade-again">Play again</button><button class="btn" id="arcade-quit">Done</button></div></div></section>
   <section id="modes" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>More Games</h2><button class="x" data-close>✕</button></div><div id="modes-list" class="list"></div></div></section>
   <section id="gauntlet" class="screen modal clear">
     <div class="sheet result">

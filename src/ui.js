@@ -1,7 +1,10 @@
 // Everything drawn in the DOM on top of the 3D view: boot, title, comic, den, HUD, results and panels.
-import { save, persist, resetSave, totalStars, addGrowth, growthInfo, newEgg, foundSecret, dailyState, claimDaily, syncBalls } from './save.js';
+import { save, persist, resetSave, totalStars, addGrowth, growthInfo, newEgg, foundSecret, dailyState, claimDaily, syncBalls, syncOutfits } from './save.js';
+import { setChadOutfit } from './chad-model.js';
+import { ic } from './icons.js';
+import { worldOn, playerName, setPlayerName, stageBoard, localRuns, localBest, postRun, worldTop, syncWorld } from './world.js';
 import { tlStart, tlEnd, tlReport } from './testlog.js';
-import { UNLOCK_ALL, BALLS, FLAVORS, FORMS, FORM_ORDER, HATS, DAILY, WORLDS, LEVELS, SECRETS, COMIC, EVOLVE_XP, getLevel, cityStory, levelStory, cityOutro, citiesCleared, TOUR, FIRST_CITIES, setFirstCity, homeEnd, totalLevels, migrateTourOnly, migrateLaFive, migrateVegas, signStory, gluggletStory, migratePlaces, ACTIVE, CHAPTERS, placeName, placeLevels, placeOpen, placeDone, placesDone, picksLeft, chapterOf, chapterOpen, chapterDone, levelOpen, nextLevel, rocketStory, chadifyStory } from './data.js';
+import { UNLOCK_ALL, BALLS, OUTFITS, FLAVORS, FORMS, FORM_ORDER, HATS, DAILY, WORLDS, LEVELS, SECRETS, COMIC, EVOLVE_XP, getLevel, cityStory, levelStory, cityOutro, citiesCleared, TOUR, FIRST_CITIES, setFirstCity, homeEnd, totalLevels, migrateTourOnly, migrateLaFive, migrateVegas, signStory, gluggletStory, migratePlaces, ACTIVE, CHAPTERS, placeName, placeLevels, placeOpen, placeDone, placesDone, picksLeft, chapterOf, chapterOpen, chapterDone, levelOpen, nextLevel, rocketStory, chadifyStory } from './data.js';
 if (save.firstCity) setFirstCity(save.firstCity); migrateTourOnly(save); migrateLaFive(save); migratePlaces(save); migrateVegas(save); persist();
 /* the hill sign reads CHADWOOD from the moment Los Angeles is finished, whether or not the cut scene was watched */
 const syncSign = () => setSignWord(save.chadwood || citiesCleared(save.level).includes('Los Angeles') ? 'CHADWOOD' : 'HOLLYWOOD'); syncSign();
@@ -18,7 +21,7 @@ import { THINGS, THING_IDS, sizeLabel } from './things.js';
 import { Hub, PLANETS } from './hub.js';
 import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt, SEEDS, buySeed, plantSeed, pluck, plotLeft, loadClanker, RANKS, CATCH_GOAL } from './garden.js';
 setTimeout(() => loadClanker(), 2500); /* the robot cats load early, so the Garden's opening story shows them and not the old stand-in */
-import { storyPicture, storyMovie } from './story-art.js';
+import { storyPicture, storyMovie, thingThumb } from './story-art.js';
 import { hooks, onResult as hookResult, missionLabel, rankNeed, rankName, streakBonus, waiting, claimChest, spin, buyFreeze, SPIN, WORD, FREEZE_COST, FREEZE_MAX, event, claimEvent, bestSize, TRACK } from './hooks.js';
 /* what the signs say once Chad has cleared a city and rebuilt it his way */
 const CHAD_WORDS = { 'Los Angeles': [['HOLLYWOOD', 'CHADWOOD'], ['SANTA MONICA', 'CHADA MONICA'], ['VENICE', 'CHADICE'], ['SUNSET', 'CHADSET'], ['MULHOLLAND', 'CHADHOLLAND'], ['LOS ANGELES', 'LOS CHADGELES'], ['DOWNTOWN', 'CHADTOWN'], ['THE 101', 'THE CHAD 101'], ['THE 110', 'THE CHAD 110'], ['THE 10', 'THE CHAD 10']],
@@ -30,7 +33,7 @@ setSignSwap(signSwap);
 const found = () => THING_IDS.filter((id) => (save.gulpedia || {})[id]).length;
 
 const $ = (id) => document.getElementById(id);
-const HAT_ICON = { none: '🚫', party: '🎉', chef: '👨‍🍳', tophat: '🎩', cowboy: '🤠', cone: '🚧', propeller: '🚁', viking: '🪓', flower: '🌼', halo: '😇', crown: '👑' };
+const HAT_ICON = Object.fromEntries(['none', 'party', 'chef', 'tophat', 'cowboy', 'cone', 'propeller', 'viking', 'flower', 'halo', 'crown'].map((h) => [h, ic('hat_' + h)])); /* the game's own blocky hat icons */
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -161,7 +164,7 @@ export function initUI(game) {
 
   // ------------------------------------------------------------ home
   let gardenSongOn = false;
-  function goHome() { gardenLock(); syncSign();
+  function goHome() { gardenLock(); syncSign(); if (race) endRace();
     game.paused = false;
     if (gardenSongOn) { gardenSongOn = false; playSong(MENU_SONG); } /* back from the Garden: the menu song again */
     enterHub();
@@ -349,7 +352,30 @@ export function initUI(game) {
     if (power) { chip.textContent = `${FLAVORS[power].icon} ${FLAVORS[power].power}`; chip.style.background = FLAVORS[power].css; chip.classList.add('on'); }
     else chip.classList.remove('on');
   });
-  game.on('progress', (p) => { $('hud-prog').style.width = `${p * 100}%`; });
+  game.on('progress', (p) => { $('hud-prog').style.width = `${p * 100}%`; if (race) race.me = p; });
+  // ------------------------------------------------------------ Rival Race
+  // A street stage raced against three rivals. They are never on the road: they show only as markers on the mini-map at the side,
+  // with the player's place above it. Each rival runs to a finishing time set from the player's own best on that stage (or about
+  // a minute if there is none yet), so winning means beating your own pace. Online, the same markers can carry real players.
+  let race = null;
+  const RIVALS = [['Rollo', '#ff5d8f'], ['Mika', '#ffd23f'], ['Dash', '#7ed957'], ['Juno', '#b07aff'], ['Pebble', '#ff8a3c'], ['Kato', '#4fe8ff'], ['Wren', '#ffffff']], ORD = ['1st', '2nd', '3rd', '4th'];
+  function startRace(i) {
+    const bt = (save.bestT || {})[i], T = bt ? Math.max(25, bt) : 62, pick = RIVALS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    race = { i, me: 0, t: 0, last: performance.now(), place: 1, rivals: pick.map(([n, c], k) => ({ n, c, p: 0, T: T * [0.97, 1.04, 1.12][k] * (0.985 + Math.random() * 0.03), ph: Math.random() * 6, el: null })) };
+    const tr = $('race-track'); tr.querySelectorAll('.race-dot').forEach((e) => e.remove());
+    for (const rv of race.rivals) { const d = document.createElement('span'); d.className = 'race-dot'; d.style.background = rv.c; d.textContent = rv.n[0]; tr.appendChild(d); rv.el = d; }
+    { const d = document.createElement('span'); d.className = 'race-dot me'; d.textContent = 'YOU'; tr.appendChild(d); race.meEl = d; }
+    $('hud-race').hidden = false; $('race-place').textContent = '1st'; tlStart(i, levelName(i) + ' (race)');
+    game.paused = false; show('hud'); game.startLevel(i, 0); toast(`Race! ${race.rivals.map((r) => r.n).join(', ')} are on the mini-map`); raceLoop();
+  }
+  function endRace() { race = null; $('hud-race').hidden = true; }
+  function raceLoop() {
+    const R = race; if (!R) return; const now = performance.now(), dt = Math.min(0.1, (now - R.last) / 1000); R.last = now;
+    if (!game.paused && game.mode === 'run' && (game.phase === 'roll' || game.phase === 'finale') && !R.done) { R.t += dt; for (const rv of R.rivals) rv.p = Math.min(1, rv.p + dt / rv.T * (1 + 0.2 * Math.sin(R.t * 0.4 + rv.ph))); }
+    const place = 1 + R.rivals.filter((rv) => rv.p > R.me).length; if (place !== R.place && !R.done) { R.place = place; const el = $('race-place'); el.textContent = ORD[place - 1]; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); sfx.tick(); }
+    for (const rv of R.rivals) rv.el.style.bottom = `calc(${rv.p * 100}% - 11px)`; R.meEl.style.bottom = `calc(${Math.min(1, R.me) * 100}% - 13px)`;
+    requestAnimationFrame(raceLoop);
+  }
   // mission pill: one small counted goal per level
   game.on('task', (tk) => {
     const el = $('hud-task');
@@ -391,7 +417,17 @@ export function initUI(game) {
     }
     save.coins += r.coins; save.keys += r.keys;
     if (r.city && r.index < FREE_I) r.rows.push(...hookResult(r)); // streak, daily missions, rank: their coins are banked there
+    if (race && race.i === r.index && !race.done) { /* the race is settled the moment the player crosses the line */
+      race.done = true; const place = r.stars > 0 ? 1 + race.rivals.filter((rv) => rv.p >= 1).length : 4, prize = [250, 120, 50, 10][place - 1], tok = place === 1 ? 1 : 0;
+      save.coins += prize; save.tokens = (save.tokens || 0) + tok; const rs = save.raceStats || (save.raceStats = { runs: 0, wins: 0 }); rs.runs++; if (place === 1) rs.wins++;
+      r.rows.push({ label: 'Rival Race', value: `${ORD[place - 1]} of 4${tok ? ' · +1 🎟️' : ''}`, coins: prize }); r.racePlace = place;
+      setTimeout(() => toast(place === 1 ? `You won the race! +${prize} coins · +1 token` : `${ORD[place - 1]} place. ${race ? race.rivals.slice().sort((a, b) => a.T - b.T)[0].n : 'A rival'} got there first. +${prize} coins`), 900); }
     setTimeout(newBalls, 2600);
+    { /* the stage's ranking board: biggest ball. Kept on this phone, and sent to the world board when the game is online */
+      const rw = $('res-world'); rw.hidden = true;
+      if (r.city && r.index < FREE_I && r.city.size > 0) { const board = stageBoard(r.index), nm = signSwap(getLevel(r.index).name || 'Stage ' + (r.index + 1)), old = localBest(board), pr = postRun(board, r.city.size, r.time || 0), nb = !old || r.city.size > old.v;
+        rw.hidden = false; rw.innerHTML = `<b>${nb ? 'NEW BEST!' : 'Stage best'}</b><span>${fmtM(nb ? r.city.size : old.v)}</span><small>${worldOn() ? 'World board ▸' : 'Board ▸'}</small>`; rw.classList.toggle('new', nb); rw.onclick = () => { sfx.tick(); openBoard(board, nm); };
+        pr.then((res) => { if (lastResult === r && res.world && res.world.place) rw.querySelector('small').textContent = `World #${res.world.place} of ${res.world.count} ▸`; }); } }
     const grown = addGrowth(r.eaten);
     r.evolvedTo = grown.evolvedTo; r.formBefore = formBefore;
     persist();
@@ -467,8 +503,8 @@ export function initUI(game) {
     const step = () => { const fn = queue.shift(); after = step; fn(); };
     step();
   }
-  $('res-next-btn').addEventListener('click', () => { const r = lastResult; lastResult = null; nextAfterResult(r); });
-  $('res-replay').addEventListener('click', () => { const r = lastResult; lastResult = null; play(r.index); });
+  $('res-next-btn').addEventListener('click', () => { const r = lastResult; lastResult = null; if (race) { endRace(); goHome(); return; } nextAfterResult(r); });
+  $('res-replay').addEventListener('click', () => { const r = lastResult; lastResult = null; if (race && race.i === r.index) { startRace(r.index); return; } play(r.index); });
   $('res-home').addEventListener('click', () => { lastResult = null; goHome(); });
   // Share: a picture card of the moment (the live 3D view with the size and the brag on top), or just the words where pictures can't be shared
   async function shareCard(r, text) {
@@ -566,7 +602,7 @@ export function initUI(game) {
         if (picks <= 0 || b.classList.contains('open')) return;
         picks--; b.classList.add('open'); b.querySelector('.prize').innerHTML = label(p);
         for (let k = 0; k < 16; k++) { const c = document.createElement('i'); c.className = 'coinfly'; const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, d = 50 + Math.random() * 90; c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d + 40 + 'px'); c.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg'); c.style.animationDelay = Math.random() * 0.12 + 's'; b.appendChild(c); setTimeout(() => c.remove(), 1200); }
-        if (p.hat) { save.hats.push(p.hat); sfx.secret(); toast(`${HAT_ICON[p.hat]} New hat: ${HATS.find((h) => h.id === p.hat).name}!`); } else { save.coins += p.coins; sfx.coin(); }
+        if (p.hat) { save.hats.push(p.hat); sfx.secret(); toast(`🎩 New hat: ${HATS.find((h) => h.id === p.hat).name}!`); } else { save.coins += p.coins; sfx.coin(); }
         haptic(25); persist();
         $('fridge-sub').textContent = picks ? `Pick ${picks} more` : 'What a haul!';
         if (picks === 0) {
@@ -663,14 +699,22 @@ export function initUI(game) {
     head.querySelector('b').addEventListener('click', () => { const n = (window.prompt('Name your Clanker', pet.name) || '').trim().slice(0, 12); if (n) { pet.name = n; persist(); drawGarden(); } });
     const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:8px';
     { const fb = document.createElement('button'); fb.className = 'btn' + (garden.feedOpen ? ' primary' : ''); fb.style.flex = '1'; fb.textContent = garden.feedOpen ? '✕ Close' : '🍩 Feed'; fb.addEventListener('click', () => { garden.feedOpen = !garden.feedOpen; garden.playOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(fb); }
-    { const pb = document.createElement('button'); pb.className = 'btn' + (garden.playOpen ? ' primary' : ' primary'); pb.style.flex = '1'; pb.textContent = garden.playOpen ? '✕ Close' : '🎮 Play'; pb.addEventListener('click', () => { garden.playOpen = !garden.playOpen; garden.feedOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(pb); }
+    { const pb = document.createElement('button'); pb.className = 'btn' + (garden.playOpen ? ' primary' : ' primary'); pb.style.flex = '1'; pb.textContent = garden.playOpen ? '✕ Close' : '🎮 Play'; pb.addEventListener('click', () => { garden.playOpen = !garden.playOpen; garden.pickFor = null; garden.feedOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(pb); }
     { const sb = document.createElement('button'); sb.className = 'btn' + (garden.storeOpen ? ' primary' : ''); sb.style.flex = '1'; sb.textContent = garden.storeOpen ? '✕ Close' : '🛒 Store'; sb.addEventListener('click', () => { garden.storeOpen = !garden.storeOpen; garden.feedOpen = garden.playOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(sb); }
     // every Clanker game is open from the start and plays by itself: the Clanker's rank and skills decide how it does, and each game gets harder every time it is won
     if (garden.playOpen) { const gg = document.createElement('div'); gg.className = 'feed-grid'; const RK = (i) => RANKS[Math.max(0, Math.min(5, i))];
       for (const [icon, name, fn, hint] of [['🏁', 'Race', () => garden.startRace(), `Cup ${Math.min(4, gd.cup || 0) + 1} of 5 · rivals about ${RK(Math.min(4, gd.cup || 0) + 1)} rank`], ['🍩', 'Snack catch', () => garden.startCatch(), `Level ${Math.min(CATCH_GOAL.length - 1, gd.catchLv || 0) + 1} · catch ${CATCH_GOAL[Math.min(CATCH_GOAL.length - 1, gd.catchLv || 0)]}`], ['🥋', 'Karate', () => garden.startFight(), `Belt ${(gd.belt || 0) + 1} · rival about ${RK(Math.floor((gd.belt || 0) / 2))} rank`], ['💃', 'Dance-off', () => garden.startDance(), `Stage ${(gd.dance || 0) + 1} · rival about ${RK(gd.dance || 0)} rank`]]) {
         const b = document.createElement('button'); b.innerHTML = `<b>${icon} ${name}</b><br><small>${hint}</small>`;
-        b.addEventListener('click', () => { garden.playOpen = false; fn(); }); gg.appendChild(b); }
-      const note = document.createElement('small'); note.className = 'ctx-hint'; note.style.cssText = 'grid-column:1/-1;text-align:center'; note.textContent = `${pet.name} plays by itself. A higher rank does better: feed it to rank up.`; gg.appendChild(note);
+        b.addEventListener('click', () => { sfx.tick(); if (gd.pets.length > 1) { garden.pickFor = { icon, name, fn }; drawGarden(); } else { garden.playOpen = false; fn(); } }); gg.appendChild(b); }
+      const note = document.createElement('small'); note.className = 'ctx-hint'; note.style.cssText = 'grid-column:1/-1;text-align:center'; note.textContent = gd.pets.length > 1 ? 'Pick a game, then pick which Clanker plays it. A higher rank does better.' : `${pet.name} plays by itself. A higher rank does better: feed it to rank up.`; gg.appendChild(note);
+      /* more than one Clanker: after a game is tapped, choose who goes in. Best rank first, so the strongest is the top button */
+      if (garden.pickFor) { const pf = garden.pickFor; gg.innerHTML = ''; gg.classList.add('cpk-grid');
+        const hd = document.createElement('div'); hd.className = 'cpk-head'; hd.innerHTML = `<b>${pf.icon} ${pf.name}</b><span>Who plays?</span>`; gg.appendChild(hd);
+        const order = gd.pets.map((p, i) => i).sort((a, b) => petTotal(gd.pets[b]) - petTotal(gd.pets[a]));
+        for (const i of order) { const p = gd.pets[i], b = document.createElement('button'); b.className = i === garden.sel ? 'sel' : '';
+          b.innerHTML = `<b>${p.name}<span class="rank rank-${rankOf(p)}">${rankOf(p)}</span></b><small>the ${stageName(p)} · power ${petTotal(p)} · ${p.wins} win${p.wins === 1 ? '' : 's'}</small>`;
+          b.addEventListener('click', () => { garden.pickFor = null; garden.playOpen = false; garden.select(i); haptic(15); pf.fn(); }); gg.appendChild(b); }
+        const bk = document.createElement('button'); bk.className = 'cpk-back'; bk.textContent = '‹ Other games'; bk.addEventListener('click', () => { garden.pickFor = null; sfx.tick(); drawGarden(); }); gg.appendChild(bk); }
       el.appendChild(gg); }
     el.appendChild(acts);
     // (the 'more games soon' note is gone: the screen stays clear for the Clankers)
@@ -699,8 +743,11 @@ export function initUI(game) {
   function newBalls() {
     const got = syncBalls();
     if (got.length) { save.ballsNew = true; persist(); sfx.secret(); toast(`🔮 New ball: ${got.map((b) => b.name).join(', ')}!`); }
+    const fits = syncOutfits(); /* outfits are won the same way: by finishing places and winning Clanker cups */
+    if (fits.length) setTimeout(() => { sfx.secret(); toast(`👕 New outfit: ${fits.map((o) => o.name).join(', ')}! It is in the Wardrobe.`); }, got.length ? 2200 : 0);
     return got;
   }
+  const wearOutfit = () => setChadOutfit(OUTFITS.find((o) => o.id === save.outfit && o.id !== 'classic') || null); wearOutfit();
   function drawBalls() {
     newBalls(); save.ballsNew = false; persist();
     const have = save.balls.length;
@@ -720,7 +767,29 @@ export function initUI(game) {
       grid.appendChild(t);
     }
   }
+  function drawOutfits() {
+    if (!Array.isArray(save.outfits)) save.outfits = ['classic']; syncOutfits();
+    const grid = $('outfits-grid'), hex = (n) => '#' + n.toString(16).padStart(6, '0'); grid.innerHTML = '';
+    $('outfits-sub').textContent = `${save.outfits.length} of ${OUTFITS.length}`;
+    for (const o of OUTFITS) {
+      const owned = save.outfits.includes(o.id), sel = (save.outfit || 'classic') === o.id, buy = !owned && (o.coins || o.tokens);
+      const how = o.coins ? `🪙 ${o.coins}` : o.tokens ? `🎟️ ${o.tokens}` : o.cup ? `Win Clanker cup ${o.cup}` : o.city ? `Finish ${placeName(o.city)}` : '';
+      const t = document.createElement('button'); t.className = `tile${sel ? ' sel' : ''}${owned ? '' : buy ? ' buy' : ' locked'}`;
+      t.innerHTML = `<span class="fitsw" style="--sh:${hex(o.shirt)};--pa:${hex(o.pants)};--tr:${hex(o.trim ?? 0xffd23c)};--so:${hex(o.shoes ?? o.shirt)}"><i></i><i></i><i></i></span><b>${o.name}</b><small>${sel ? 'Wearing' : owned ? 'Tap to wear' : buy ? how : '🔒 ' + how}</small>`;
+      t.addEventListener('click', () => {
+        if (!owned) {
+          if (!buy) { sfx.deny(); toast(`${how} to win this outfit`); return; }
+          if (o.coins) { if (save.coins < o.coins) { sfx.deny(); toast(`Need ${o.coins - save.coins} more coins`); return; } save.coins -= o.coins; }
+          else { if ((save.tokens || 0) < o.tokens) { sfx.deny(); toast(`Need ${o.tokens - (save.tokens || 0)} more tokens. Get B, A and S ranks or win Clanker races`); return; } save.tokens -= o.tokens; }
+          save.outfits.push(o.id); save.outfit = o.id; persist(); wearOutfit(); sfx.buy(); haptic(40); game.stageConfetti(); drawHats(); return;
+        }
+        save.outfit = o.id; persist(); wearOutfit(); sfx.buy(); haptic(20); game.petStage(); drawHats();
+      });
+      grid.appendChild(t);
+    }
+  }
   function drawHats() {
+    drawOutfits(); $('hats-sub').textContent = `${save.hats.length} of ${HATS.length}`;
     $('hats-coins').textContent = save.coins;
     const grid = $('hats-grid'); grid.innerHTML = '';
     for (const h of HATS) {
@@ -738,13 +807,17 @@ export function initUI(game) {
       grid.appendChild(t);
     }
   }
+  /* Pictures for tiles: each thing photographed from its own 3D model the first time its tile scrolls into view (the emoji is the stand-in until then) */
+  const watchers = new WeakMap();
+  function thumbWatch(root) { let w = watchers.get(root); if (!w) { w = new IntersectionObserver((list) => { for (const e of list) { if (!e.isIntersecting) continue; const t = e.target, id = t.dataset.thumb; w.unobserve(t); const src = thingThumb(game, id); if (!src) continue; const sp = t.querySelector('.big'); if (sp) sp.outerHTML = `<img class="thumb" alt="" src="${src}">`; } }, { root, rootMargin: '120px' }); watchers.set(root, w); } return w; }
   function drawAlbum() {
     const grid = $('album-grid'), book = save.gulpedia || {}; grid.innerHTML = '';
     $('album-count').textContent = `${found()}/${THING_IDS.length}`;
     for (const id of THING_IDS) {
       const d = THINGS[id], n = book[id] || 0;
       const t = document.createElement('div'); t.className = `tile${n ? '' : ' locked'}`;
-      t.innerHTML = `<span class="big">${n ? d.icon : '❔'}</span><b>${n ? d.name : '???'}</b><small>${n ? `×${n} · ${sizeLabel(d.r)}` : `about ${sizeLabel(d.r)}`}</small>`;
+      t.innerHTML = `<span class="big">${n ? d.icon : '<i class="qm">?</i>'}</span><b>${n ? d.name : '???'}</b><small>${n ? `×${n} · ${sizeLabel(d.r)}` : `about ${sizeLabel(d.r)}`}</small>`;
+      if (n) { t.dataset.thumb = id; thumbWatch(grid).observe(t); }
       grid.appendChild(t);
     }
     $('new-egg').hidden = true;
@@ -877,7 +950,7 @@ export function initUI(game) {
   function drawTrophies() { const grid = $('trophies-grid'); grid.innerHTML = ''; const list = trophyList(), got = list.filter((c) => (save.gulpedia || {})[c.landmark]);
     $('trophies-sub').textContent = `${got.length} of ${list.length} landmarks glugged · tap one to look at it`;
     for (const c of list) { const have = !!(save.gulpedia || {})[c.landmark], d = THINGS[c.landmark], b = document.createElement('button'); b.className = 'trophy' + (have ? '' : ' locked');
-      b.innerHTML = have ? `<span class="big">${d.icon || '🏆'}</span><b>${signSwap(c.sight || d.name)}</b><small>${signSwap(c.city)}</small>` : '<span class="big">❓</span><b>???</b><small>not glugged yet</small>';
+      b.innerHTML = have ? `<span class="big">${d.icon || '🏆'}</span><b>${signSwap(c.sight || d.name)}</b><small>${signSwap(c.city)}</small>` : '<span class="big"><i class="qm">?</i></span><b>???</b><small>not glugged yet</small>'; if (have) { b.dataset.thumb = c.landmark; thumbWatch(grid).observe(b); }
       b.addEventListener('click', () => { if (!have) { toast('Glug this landmark to win its trophy'); return; } sfx.tick(); viewTrophy(c); }); grid.appendChild(b); } }
   let tv = null;
   function viewTrophy(c) { show('home', 'trophy-view'); $('tv-name').textContent = signSwap(c.sight || THINGS[c.landmark].name); $('tv-sub').textContent = `${signSwap(c.city)} · ${c.country || ''} · glugged ${(save.gulpedia || {})[c.landmark] === true ? '' : ''}by Chad`;
@@ -892,10 +965,33 @@ export function initUI(game) {
   $('tv-close').addEventListener('click', () => openPanel('trophies'));
 
   // ------------------------------------------------------------ records: your top ten on this phone, per game and per stage
+  // ------------------------------------------------------------ ranking boards
+  // openBoard(board, title, fmt): the world's top ten for that board when the game is online; this phone's best runs until then.
+  const fmtM = (v) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)) + ' m';
+  let boardOpen = null;
+  async function openBoard(board, title, fmt = fmtM) {
+    boardOpen = board; const el = $('board'), rows = $('board-rows'); el.hidden = false; $('board-name').textContent = title;
+    const mine = () => { const l = localRuns(board); return l.length ? l.map((r, i) => `<div class="brow${i === 0 ? ' me' : ''}"><i>${i + 1}</i><b>${i === 0 ? 'Your best' : 'Run ' + (i + 1)}</b><span>${fmt(r.v)}</span><small>${r.d || ''}</small></div>`).join('') : '<div class="brow none"><b>No runs here yet. Go set one!</b></div>'; };
+    const rename = () => { $('board-rename').textContent = `Ranking name: ${playerName()} · change`; }; rename();
+    if (!worldOn()) { $('board-kind').textContent = 'THIS PHONE'; rows.innerHTML = mine(); $('board-note').textContent = 'The world top 10 opens when Gluggable Chad goes online. Your best runs are kept, and they go on the world board the day it opens.'; return; }
+    $('board-kind').textContent = 'WORLD TOP 10'; rows.innerHTML = '<div class="brow none"><b>Loading the world board…</b></div>'; $('board-note').textContent = '';
+    const w = await worldTop(board); if (boardOpen !== board) return;
+    if (!w) { $('board-kind').textContent = 'THIS PHONE'; rows.innerHTML = mine(); $('board-note').textContent = 'Could not reach the world board just now. These are your own best runs.'; return; }
+    rows.innerHTML = w.rows.length ? w.rows.map((r, i) => `<div class="brow${r.me ? ' me' : ''}${i < 3 ? ' top' + (i + 1) : ''}"><i>${i + 1}</i><b>${r.n}${r.me ? ' (you)' : ''}</b><span>${fmt(r.v)}</span></div>`).join('') : '<div class="brow none"><b>Nobody is on this board yet. Be the first!</b></div>';
+    const lb = localBest(board); if (lb && w.place > 10) rows.insertAdjacentHTML('beforeend', `<div class="brow me gap"><i>${w.place}</i><b>${playerName()} (you)</b><span>${fmt(lb.v)}</span></div>`);
+    $('board-note').textContent = w.count ? `${w.count} player${w.count === 1 ? '' : 's'} on this board` + (lb && !w.place ? ' · your best is on its way' : '') : '';
+  }
+  $('board-x').addEventListener('click', () => { boardOpen = null; $('board').hidden = true; sfx.tick(); });
+  $('board').addEventListener('click', (e) => { if (e.target === $('board')) { boardOpen = null; $('board').hidden = true; } });
+  $('board-rename').addEventListener('click', () => { const n = window.prompt('Your name on the ranking boards (letters and numbers, up to 12)', playerName()); if (n === null) return; if (!setPlayerName(n)) { sfx.deny(); toast('Use 2 to 12 letters or numbers'); return; } sfx.buy(); $('board-rename').textContent = `Ranking name: ${playerName()} · change`; if ($('records').classList.contains('on')) drawRecords(); });
+  syncWorld(); /* online: send any bests this phone made while the board was out of reach */
   function drawRecords() { const list = $('records-list'); list.innerHTML = '';
     const sec = (icon, name, rows) => { const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = `<span class="big">${icon}</span><div class="grow"><b>${name}</b>${rows.length ? rows.map((r, i) => `<div class="rec"><i>${i + 1}.</i><b>${r[0]}</b><small>${r[1] || ''}</small></div>`).join('') : '<small>No runs yet. Go set one!</small>'}</div>`; list.appendChild(d); };
-    { const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = '<span class="big">🌍</span><div class="grow"><b>World top 10</b><small class="world">These are your own best runs on this phone. The world board for every stage opens when Gluggable Chad goes online.</small></div>'; list.appendChild(d); }
-    for (const a of ARCADE) sec(a.icon, a.name, records(a.id).map((r) => [r.v + a.unit, r.d]));
+    { const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = `<span class="big">🌍</span><div class="grow"><b>World top 10</b><small class="world">${worldOn() ? 'Every stage and every arcade game has a world board. Tap one below to see the top ten.' : 'Every stage and arcade game has its own board. For now they show your best runs on this phone; the world top 10 opens when Gluggable Chad goes online.'}</small><button class="btn small" id="rec-name">Ranking name: ${playerName()} · change</button></div>`; list.appendChild(d); d.querySelector('#rec-name').addEventListener('click', () => $('board-rename').click()); }
+    for (const a of ARCADE) { sec(a.icon, a.name, records(a.id).map((r) => [r.v + a.unit, r.d])); const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Open the board'; b.addEventListener('click', () => { sfx.tick(); openBoard(a.id, a.name, (v) => (a.id === 'longjump' ? v.toFixed(1) : Math.round(v)) + a.unit); }); list.lastElementChild.querySelector('.grow').appendChild(b); }
+    { /* a board for every stage that has been played: biggest ball */ const played = Object.keys((save.world && save.world.runs) || {}).filter((k) => /^L\d+$/.test(k)).map((k) => +k.slice(1)).sort((a, b) => a - b);
+      const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = `<span class="big">🏆</span><div class="grow"><b>Stage boards: biggest ball</b>${played.length ? '' : '<small>Finish a stage and its board shows up here.</small>'}<div class="stage-boards"></div></div>`; list.appendChild(d);
+      const box = d.querySelector('.stage-boards'); for (const i of played.slice(0, 80)) { const nm = signSwap(getLevel(i).name || 'Stage ' + (i + 1)), b = document.createElement('button'); b.innerHTML = `<b>${nm}</b><span>${fmtM(localBest(stageBoard(i)).v)}</span>`; b.addEventListener('click', () => { sfx.tick(); openBoard(stageBoard(i), nm); }); box.appendChild(b); } }
     const bt = save.bestT || {}, fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.round(t * 10) % 10)}`;
     sec('⏱️', 'Fastest stage times', Object.keys(bt).map(Number).sort((a, b) => a - b).slice(0, 40).map((i) => [`${fmt(bt[i])}`, signSwap((getLevel(i).name || 'Stage ' + (i + 1)))])); }
 
@@ -904,13 +1000,15 @@ export function initUI(game) {
   function openArcade(kind) { const def = ARCADE.find((a) => a.id === kind); document.body.classList.remove('hub'); hubCard(null); $('arcade-end').hidden = true; $('arcade-name').textContent = def.icon + ' ' + def.name; let clearT = 0;
     arcade = new Arcade(kind, { onHud: ({ main, sub, meter }) => { if (main) { $('arcade-main').textContent = main; clearTimeout(clearT); clearT = setTimeout(() => { $('arcade-main').textContent = ''; }, 1500); } $('arcade-sub').textContent = sub || ''; const mt = $('arcade-meter'); mt.classList.toggle('on', meter >= 0); if (meter >= 0) mt.firstElementChild.style.bottom = `calc(${Math.round(meter * 100)}% - ${Math.round(meter * 16)}px)`; },
       onEnd: (r) => { if (r.again) { if (!$('arcade-end').hidden) openArcade(kind); return; } $('arcade-meter').classList.remove('on'); $('arcade-sub').textContent = ''; $('arcade-score').textContent = r.text; const tok = r.place === 1 && records(kind).length > 1 ? 2 : 0, coins = Math.max(5, Math.round(kind === 'longjump' ? r.score / 4 : r.score / 20)); save.coins += coins; save.tokens = (save.tokens || 0) + tok; persist();
-        $('arcade-place').textContent = (r.place ? `#${r.place} on your top ten` : 'Not in your top ten this time') + ` · +${coins} 🪙` + (tok ? ` · +${tok} 🎟️` : ''); $('arcade-end').hidden = false; sfx.win && r.place === 1 ? sfx.win() : sfx.tick(); } });
+        $('arcade-place').textContent = (r.place ? `#${r.place} on your top ten` : 'Not in your top ten this time') + ` · +${coins} 🪙` + (tok ? ` · +${tok} 🎟️` : ''); $('arcade-end').hidden = false;
+        { const ab = $('arcade-board'), fm = (v) => (kind === 'longjump' ? v.toFixed(1) : Math.round(v)) + def.unit; ab.textContent = worldOn() ? 'World board ▸' : 'Your board ▸'; ab.onclick = () => { sfx.tick(); openBoard(kind, def.name, fm); };
+          if (r.score > 0) postRun(kind, r.score, 0).then((res) => { if (res.world && res.world.place && !$('arcade-end').hidden) ab.textContent = `World #${res.world.place} of ${res.world.count} ▸`; }); } sfx.win && r.place === 1 ? sfx.win() : sfx.tick(); } });
     game.paused = false; game.startCustom(arcade); show('arcade'); }
   $('arcade-back').addEventListener('click', () => { arcade = null; goHome(); }); $('arcade-quit').addEventListener('click', () => { arcade = null; goHome(); }); $('arcade-again').addEventListener('click', () => { if (arcade) openArcade(arcade.kind); });
   { const tb = $('trick-btn'); tb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (game.run) game.run.trickQ = game.run.time; }); }
 
   // ------------------------------------------------------------ more games: party, fort gauntlet, snap
-  let snapLevel = -1;
+  let snapLevel = -1, raceStage = -1;
   function drawModes() {
     const list = $('modes-list'); list.innerHTML = '';
     const cleared = Math.min(save.level, LEVELS.length) - 1; // highest level index that has been finished
@@ -919,6 +1017,13 @@ export function initUI(game) {
     const fr = row('🌍', 'Free Roam', 'No stars, no rush. Roll anywhere and try to glug the whole world.', '<button class="btn primary small">Play</button>', false);
     fr.querySelector('button').addEventListener('click', playFree);
     for (const a of ARCADE) { const best = (records(a.id)[0] || {}).v, d = row(a.icon, a.name, a.text + (best ? ` Your best: ${best}${a.unit}.` : ''), '<button class="btn primary small">Play</button>', false); d.querySelector('button').addEventListener('click', () => { sfx.tick(); openArcade(a.id); }); }
+    { /* Rival Race: any street stage that is open, raced against three rivals on the mini-map */
+      const streets = []; for (let i = 0; i < Math.min(save.level + 1, totalLevels()); i++) { const l = getLevel(i); if (l && !l.hunt && !l.bonus && !l.free && l.tour !== undefined) streets.push(i); }
+      if (raceStage < 0 || !streets.includes(raceStage)) raceStage = streets.length ? streets[streets.length - 1] : -1;
+      const rs = save.raceStats || { runs: 0, wins: 0 }, d = row('🏁', 'Rival Race', `Race three rivals down a street. You see them only on the mini-map, with your place.${rs.runs ? ` Wins: ${rs.wins} of ${rs.runs}.` : ''}`, '<div class="pick"><button class="btn small" data-d="-1">◀</button><b></b><button class="btn small" data-d="1">▶</button></div><button class="btn primary small">Race</button>', raceStage < 0);
+      const nameEl = d.querySelector('.pick b'), sync = () => { nameEl.textContent = raceStage < 0 ? 'Finish a street stage first' : signSwap(getLevel(raceStage).name || '') + ((save.bestT || {})[raceStage] ? ` · best ${save.bestT[raceStage].toFixed(1)} s` : ''); }; sync();
+      d.querySelectorAll('.pick button').forEach((b) => b.addEventListener('click', () => { const k = streets.indexOf(raceStage) + +b.dataset.d; if (k >= 0 && k < streets.length) { raceStage = streets[k]; sfx.tick(); sync(); } }));
+      d.querySelector('.btn.primary').addEventListener('click', () => { if (raceStage < 0) { sfx.deny(); return; } sfx.tick(); document.body.classList.remove('hub'); hubCard(null); startRace(raceStage); }); }
     { const d = row('🏆', 'Records', 'Your top ten in every game, and your fastest time on every stage.', '<button class="btn small">Open</button>', false); d.querySelector('button').addEventListener('click', () => openPanel('records')); }
     const p = row('🎉', 'Party', '2 to 4 players on one phone. Six silly games.', '<button class="btn primary small" id="mode-party">Play</button>', false);
     p.querySelector('button').addEventListener('click', () => { if (!mods.party) { toast('Party is still loading'); return; } game.paused = true; show(); mods.party.open(); });
