@@ -800,10 +800,10 @@ export function cityStory(ci) {
     { emoji: '🔮', title: c.city, cap: `${cityLen(ci)} levels. Start small, grow huge, and on the last one glug ${c.sight}!`, sky, art: { k: 'goal', ci } }];
 }
 export const COMIC = [
-  { img: 'comic_1', cap: 'Chad was a regular kid. Regular house. Regular dog. Regular Tuesday.' },
-  { img: 'comic_2', cap: 'Then one night he looked up and thought: "I want to glug the WHOLE WORLD."' },
-  { img: 'comic_3', cap: 'So he found a MAGIC ball. Where? Who knows. He’s Chad.' },
-  { img: 'comic_4', cap: 'Every glug makes the ball bigger. Candy. Cats. Cars. Cities. Let’s ROLL!' },
+  { img: 'comic_1', art: { k: 'intro', step: 0, world: 0 }, cap: 'Chad was a regular kid. Regular house. Regular dog. Regular Tuesday.' },
+  { img: 'comic_2', art: { k: 'intro', step: 1, world: 0 }, cap: 'Then one night he looked up and thought: "I want to glug the WHOLE WORLD."' },
+  { img: 'comic_3', art: { k: 'intro', step: 2, world: 0 }, cap: 'Right then a MAGIC ball fell out of the sky. Why? Who knows. He’s Chad.' },
+  { img: 'comic_4', art: { k: 'intro', step: 3, world: 0 }, cap: 'Every glug makes the ball bigger. Candy. Cats. Cars. Cities. Let’s ROLL!' },
 ];
 
 /** Saves from before the made-up starter streets were removed: move level numbers, stars and medals onto the real-city tour. */

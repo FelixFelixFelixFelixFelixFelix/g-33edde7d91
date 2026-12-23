@@ -121,7 +121,7 @@ export function initUI(game) {
     // a moving cut scene when the slide has one (posed with the game's own models); the still picture is the fallback
     stopMovie();
     let pic = null;
-    if (c.art && !c.img) {
+    if (c.art) { /* a slide may carry both: the moving scene, and a still picture to fall back on */
       movie = storyMovie(game, c.art);
       if (movie) {
         let cv = $('comic-live'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'comic-live'; cv.width = cv.height = 512; cv.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'; img.parentElement.insertBefore(cv, img); }
@@ -129,13 +129,13 @@ export function initUI(game) {
         const tick = (now) => { if (movie !== mv) return; if (!$('comic').offsetParent && getComputedStyle($('comic')).display === 'none') { stopMovie(); return; } /* left the story another way: stop drawing over the game */ const dt = Math.min(0.05, (now - last) / 1000); last = now; try { mv.frame(ctx, (now - t0) / 1000, dt); } catch (e) { stopMovie(); return; } movieRaf = requestAnimationFrame(tick); };
         try { mv.frame(ctx, 0, 0.016); pic = 'live'; cv.style.display = 'block'; movieRaf = requestAnimationFrame(tick); } catch (e) { stopMovie(); }
       }
-      if (!pic) pic = storyPicture(game, c.art);
+      if (!pic && !c.img) pic = storyPicture(game, c.art);
     }
     { const cv = $('comic-live'); if (cv) { cv.style.display = pic === 'live' ? 'block' : 'none'; cv.style.filter = c.art && c.art.old ? 'sepia(.8) contrast(1.05)' : ''; } }
     img.style.filter = c.art && c.art.old && pic ? 'sepia(.8) contrast(1.05)' : '';
     card.classList.toggle('over', !!pic);
-    if (c.img) { img.style.display = ''; card.style.display = 'none'; img.src = `assets/art/${c.img}.jpg`; }
-    else if (pic) { img.style.display = pic === 'live' ? 'none' : ''; if (pic !== 'live') img.src = pic; card.style.display = 'flex'; card.style.background = 'none'; $('comic-emoji').textContent = ''; $('comic-title').textContent = c.title; }
+    if (c.img && !pic) { img.style.display = ''; card.style.display = 'none'; img.src = `assets/art/${c.img}.jpg`; }
+    else if (pic) { img.style.display = pic === 'live' ? 'none' : ''; if (pic !== 'live') img.src = pic; card.style.display = 'flex'; card.style.background = 'none'; $('comic-emoji').textContent = ''; $('comic-title').textContent = c.title || ''; }
     else { img.style.display = 'none'; card.style.display = 'flex'; card.style.background = c.sky; $('comic-emoji').textContent = c.emoji; $('comic-title').textContent = c.title; }
     $('comic-cap').textContent = c.cap;
     { const d = $('comic-dots'); if (d) d.innerHTML = slides.length > 1 && slides.length <= 12 ? slides.map((_, k) => `<i class="${k === comicI ? 'on' : k < comicI ? 'was' : ''}"></i>`).join('') : ''; }

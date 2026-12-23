@@ -37,15 +37,15 @@ function blob(scene, x, z, r) {
 let puffGeo = null;
 function skyDress(scene, space, sunCol) {
   if (space) return;
-  if (!puffGeo) { puffGeo = new THREE.SphereGeometry(1, 12, 8); }
+  if (!puffGeo) { puffGeo = new THREE.BoxGeometry(1.7, 1.7, 1.7); } /* box clouds, like everything else in the game */
   const white = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xdfe6f5, emissiveIntensity: 0.7, fog: false });
   for (let i = 0; i < 5; i++) {
     const cx = (i - 2) * 55 + (rnd() - 0.5) * 30, cy = 52 + rnd() * 26, cz = -220 - rnd() * 60, s = 6 + rnd() * 5, g = new THREE.Group();
     for (let j = 0; j < 5; j++) { const b = new THREE.Mesh(puffGeo, white); b.userData.shared = true; b.scale.set(s * (1.1 - Math.abs(j - 2) * 0.18), s * 0.62, s * 0.8); b.position.set((j - 2) * s * 0.8, (j === 2 ? s * 0.35 : 0) + (j % 2) * s * 0.1, 0); g.add(b); }
     g.position.set(cx, cy, cz); scene.add(g);
   }
-  const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: sunCol, fog: false }));
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(24, 32), new THREE.MeshBasicMaterial({ color: sunCol, transparent: true, opacity: 0.28, fog: false, depthWrite: false }));
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 8), new THREE.MeshBasicMaterial({ color: sunCol, fog: false }));
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(24, 8), new THREE.MeshBasicMaterial({ color: sunCol, transparent: true, opacity: 0.28, fog: false, depthWrite: false }));
   sun.position.set(70, 75, -230); halo.position.set(70, 75, -231); sun.lookAt(0, 0, 0); halo.lookAt(0, 0, 0); scene.add(halo, sun);
 }
 // a darker edge round the picture: pulls the eye to the middle, like a comic panel
@@ -71,6 +71,14 @@ function chad(scene, r, x, z, yaw, opts = {}) {
   h.position.set(x, r, z); h.rotation.y = yaw; scene.add(h); scene.userData.hero = h; scene.userData.heroR = r;
   scene.userData.heroShadow = blob(scene, x, z, r * 0.95);
   for (const id of opts.inside || []) { try { addSwallowed(h, id); } catch (e) { /* skip */ } }
+  return h;
+}
+/* Chad on his own two feet, H tall, with no ball: the opening story, before he finds it */
+function kid(scene, H, x, z, yaw) {
+  const h = chad(scene, 1, x, z, yaw, { speed: 0 }), u = h.userData;
+  u.orb.visible = u.rim.visible = u.glint.visible = false; if (u.halos) u.halos.visible = false;
+  u.rider.scale.setScalar(H / 1.12); u.rider.position.y = 0; h.position.y = 0;
+  scene.userData.heroR = 0; if (scene.userData.heroShadow) scene.userData.heroShadow.scale.set(H * 0.3, H * 0.3, 1);
   return h;
 }
 function landmark(scene, c, h, x, z, yaw = -0.5) {
@@ -101,14 +109,16 @@ function build(a) {
   const scene = new THREE.Scene(), trash = [], cam = new THREE.PerspectiveCamera(38, 1, 0.1, 600);
   let sky = w.sky, ground = w.ground2, fog = w.fog;
   if (a.k === 'onward' && c.country !== 'Space') { sky = [0xff8a4c, 0xffe08a]; fog = 0xffd9a0; }
+  const night = a.k === 'intro' && a.step === 1;
+  if (a.k === 'intro') { if (night) { sky = [0x0b0a2a, 0x2c2670]; fog = 0x1a1648; } else if (a.step === 3) { sky = [0xff8a4c, 0xffe08a]; fog = 0xffd9a0; } else { sky = [0x6fc0ff, 0xdff4ff]; fog = 0xcfeaff; } }
   const fl = a.feel ? feelLook(a.feel, a.surface) : null;
   if (fl && fl.ground) ground = fl.ground;
   const bg = skyTex(sky[0], sky[1]); scene.background = bg; scene.fog = new THREE.Fog(fog, 60, 260);
   const space = c.country === 'Space';
   scene.add(new THREE.HemisphereLight(new THREE.Color(sky[0]).lerp(new THREE.Color(0xffffff), 0.6), 0x8a7a6a, 1.15));
-  const sun = new THREE.DirectionalLight(a.k === 'onward' ? 0xffd2a0 : 0xfff1dc, 1.95); sun.position.set(8, 14, 6); scene.add(sun);
+  const sun = new THREE.DirectionalLight(a.k === 'onward' ? 0xffd2a0 : night ? 0xbcd0ff : 0xfff1dc, night ? 1.25 : 1.95); sun.position.set(8, 14, 6); scene.add(sun);
   const rim = new THREE.DirectionalLight(0xbfd8ff, 0.55); rim.position.set(-8, 6, -10); scene.add(rim);
-  skyDress(scene, space, a.k === 'onward' ? 0xffe6a8 : 0xfff6c8);
+  skyDress(scene, space || night, a.k === 'onward' ? 0xffe6a8 : 0xfff6c8);
   const gm = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: ground })); gm.rotation.x = -Math.PI / 2; scene.add(gm);
   const roadCols = (fl && fl.road) || w.track || [0x6b7280];
   const aim = (px, py, pz, lx, ly, lz) => { cam.position.set(px, py, pz); cam.lookAt(lx, ly, lz); scene.userData.eye = new THREE.Vector3(px, py, pz); scene.userData.look = new THREE.Vector3(lx, ly, lz); };
@@ -119,6 +129,38 @@ function build(a) {
       crowd(scene, locals, 7, 1.5, 9, -14, -3);
       if (a.ci != null) landmark(scene, c, 18, 14, -70, -0.9);
       chad(scene, 1.3, -0.9, 0, Math.PI + 0.35); aim(0.3, 2.9, 10.5, -0.2, 2.7, -8); break;
+    case 'intro': { // the opening: a regular kid > the whole world in the night sky > the magic ball > the first roll
+      const u = scene.userData, T = (id, h, x, z, yaw = 0, y = 0) => { if (!THINGS[id]) return null; const m = makeThing(id); trash.push(m); return stand(scene, m, h, x, z, yaw, y); };
+      if (a.step === 0) {
+        gm.material.color.set(0x8fd06a);
+        T('house', 7.5, -5.4, -7, 0.5); T('tree', 8, 6.5, -10, 1); T('tree', 6, -12, -15, 2); T('mailbox', 1.25, 2.4, -0.6, -0.4); T('bench', 1.0, 4.8, -4.2, -0.6);
+        u.dog = T('dog', 0.85, -1.5, 0.4, Math.PI - 0.7);
+        skyline(scene, ['cottage', 'pine', 'cottage', 'maple'], 9, -42, 90, 4, 9, trash);
+        kid(scene, 1.6, 0.3, 0, Math.PI + 0.15); aim(0.9, 1.5, 6.6, -0.3, 1.0, -2); break; }
+      if (a.step === 1) {
+        gm.material.color.set(0x2f6b4a);
+        const bx = new THREE.BoxGeometry(1, 1, 1), g = new THREE.Group(); trash.push(g);
+        g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x2f7df0, emissive: 0x1a4fc0, emissiveIntensity: 0.55, flatShading: true, fog: false })));
+        const land = new THREE.MeshLambertMaterial({ color: 0x55c84a, emissive: 0x2f8a2a, emissiveIntensity: 0.5, fog: false }), ice = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xaab4d0, emissiveIntensity: 0.5, fog: false });
+        for (let i = 0; i < 30; i++) { const v = new THREE.Vector3(rnd() - 0.5, (rnd() - 0.5) * 0.9, rnd() - 0.5).normalize(), b = new THREE.Mesh(bx, i % 6 === 5 ? ice : land); b.position.copy(v).multiplyScalar(0.9); b.lookAt(0, 0, 0); b.scale.set(0.3 + rnd() * 0.36, 0.26 + rnd() * 0.34, 0.2); g.add(b); }
+        g.scale.setScalar(4.3); g.position.set(0.6, 8.3, -15); scene.add(g); u.globe = g;
+        const sg = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: 0xfff6c8, fog: false }); trash.push(sg); scene.add(sg);
+        for (let i = 0; i < 80; i++) { const st = new THREE.Mesh(bx, sm); st.scale.setScalar(0.25 + rnd() * 0.45); st.position.set((rnd() - 0.5) * 150, 6 + rnd() * 70, -60 - rnd() * 40); st.rotation.z = Math.PI / 4; sg.add(st); }
+        u.think = [0, 1, 2].map((i) => { const b = new THREE.Mesh(bx, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); b.scale.setScalar(0.2 + i * 0.17); b.position.set(0.5 + i * 0.25, 2.1 + i * 0.7, 1.6 - i * 1.5); b.visible = false; sg.add(b); return b; });
+        T('tree', 7, -8.5, -8, 1); T('house', 5.5, 9.5, -12, -0.6);
+        kid(scene, 1.6, 0, 2.2, 0); aim(0.9, 2.0, 8.6, 0.2, 4.4, -10); break; }
+      if (a.step === 2) {
+        gm.material.color.set(0x8fd06a);
+        T('bench', 1.0, -4.4, -3, 0.6); T('tree', 8.5, 5.8, -7, 1); T('duck', 0.5, -2.7, 2.3, 2.2); T('candy', 0.3, 3.0, 2.7, 0.4); T('cat', 0.7, 4.3, -0.4, -2.2);
+        skyline(scene, ['pine', 'maple', 'cottage', 'pine'], 8, -42, 90, 4, 9, trash);
+        chad(scene, 1.25, 0.9, -1.5, Math.PI + 0.1, { speed: 0, inside: ['candy', 'duck', 'apple'] });
+        const g = makeLandmarkGlow(); g.scale.set(3, 0.2, 3); g.position.set(0.9, 0.05, -1.5); scene.add(g); u.glow = g;
+        aim(0.2, 1.9, 7.6, 0.5, 1.5, -1.5); break; }
+      road(scene, roadCols); skyline(scene, ['skyscraper', 'block', 'skyscraper', 'block'], 12, -74, 130, 12, 30, trash);
+      for (let i = 0; i < 10; i++) { const m = makeDecor(i % 3 ? 'block' : 'skyscraper', rnd); trash.push(m); stand(scene, m, 7 + rnd() * 9, (i % 2 ? 1 : -1) * (8.5 + rnd() * 4), -6 - i * 6, rnd() * 6); }
+      { const ids = ['candy', 'duck', 'cat', 'dog', 'mailbox', 'bench', 'car', 'bus', 'house'], hs = [0.35, 0.45, 0.6, 0.8, 1.2, 1.3, 2.0, 3.2, 5.5];
+        u.row = ids.map((id, i) => ({ id, g: [0.06, 0.08, 0.12, 0.18, 0.25, 0.3, 0.5, 0.7, 0.9][i], z: -2 - i * 3.9, m: T(id, hs[i], i % 2 ? 1.1 : -1.1, -2 - i * 3.9, Math.PI + (rnd() - 0.5), 0.011) })).filter((q) => q.m); }
+      chad(scene, 0.6, 0, 2, 0, { speed: 9 }); u.rNow = u.rT = 0.6; aim(2.6, 2.6, 9.5, 0, 1.4, -8); break; }
     case 'history': // the old days: the sight itself and the people of the town
       skyline(scene, c.country === 'Space' ? look : ['cottage', 'pine', 'hill', 'cottage'], 9, -40, 80, 4, 9, trash);
       landmark(scene, c, 15, 0, -22); crowd(scene, locals, 6, -8, 8, -9, -3);
@@ -182,9 +224,9 @@ function build(a) {
       scene.userData.pets = pets;
       chad(scene, 1.1, -2.3, -0.8, Math.PI + 0.4, { speed: 0, cheer: !!a.garden }); aim(0.4, 2.4, 9, 0, 1.4, 0); break; }
     case 'chadwood': { // the cut scene: Chad glugs five letters off the hill sign and drops his own name in their place
-      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x9aa85a }));
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x9aa85a, flatShading: true })); /* flat-faced hills */
       hill.scale.set(36, 15, 14); hill.position.set(0, 0, -20); scene.add(hill);
-      for (const [x, sx, col] of [[-30, 16, 0xb0a060], [30, 18, 0x86a050]]) { const h2 = hill.clone(); h2.material = new THREE.MeshLambertMaterial({ color: col }); h2.scale.set(sx, 10, 12); h2.position.set(x, 0, -28); scene.add(h2); }
+      for (const [x, sx, col] of [[-30, 16, 0xb0a060], [30, 18, 0x86a050]]) { const h2 = hill.clone(); h2.material = new THREE.MeshLambertMaterial({ color: col, flatShading: true }); h2.scale.set(sx, 10, 12); h2.position.set(x, 0, -28); scene.add(h2); }
       const S = 0.95, y0 = 4.2, z = -4, slot = (i, n) => (i * 4 + 1 - (n * 4 - 1) / 2 + 0.5) * S - S;
       const mk = (ch, i, n) => { const m = makeSignLetter(ch); m.scale.setScalar(S); m.position.set(slot(i, n), y0, z); scene.add(m); trash.push(m); return m; };
       const old = [...'HOLLYWOOD'].map((ch, i) => mk(ch, i, 9)), neu = [...'CHAD'].map((ch, i) => { const m = mk(ch, i, 8); m.visible = false; return m; });
@@ -254,6 +296,23 @@ function animate(a, scene, cam, t, dt) {
   const e = eye.clone(), l = look.clone(); let speed = 0, cheer = false, roll = 0;
   switch (a.k) {
     case 'arrive': case 'home': { const k = ease(t / 2.4); if (h) { h.position.z = mix(-9, 0, k); h.position.y = r + (k >= 1 ? Math.abs(Math.sin(t * 5)) * 0.18 * Math.exp(-(t - 2.4)) : 0); } roll = mix(-9, 0, k) / r; /* rolls in toward the camera, facing it, wheels turning the right way */ speed = k < 1 ? 8 : 0; e.x += Math.sin(t * 0.35) * 0.5; e.z -= ease(t / 6) * 1.4; break; }
+    case 'intro': {
+      if (a.step === 0) { const d = u.dog; if (d) { if (u.dogY === undefined) { u.dogY = d.position.y; u.dogR = d.rotation.y; } d.position.y = u.dogY + Math.abs(Math.sin(t * 5.5)) * 0.16; d.rotation.y = u.dogR + Math.sin(t * 9) * 0.14; }
+        e.z = eye.z - ease(t / 7) * 1.7; e.x = eye.x + Math.sin(t * 0.3) * 0.4; if (h) h.rotation.y = Math.PI + 0.15 + Math.sin(t * 0.8) * 0.3; break; }
+      if (a.step === 1) { if (u.globe) { u.globe.rotation.y = t * 0.35; u.globe.position.y = 8.3 + Math.sin(t * 0.9) * 0.25; }
+        const k = ease((t - 0.5) / 3.2); l.y = mix(1.4, look.y, k); e.z = eye.z - (1 - k) * 1.6; (u.think || []).forEach((b, i) => { b.visible = t > 1.3 + i * 0.45; b.rotation.y = t * (0.6 + i * 0.2); }); cheer = t > 3.8; break; }
+      if (a.step === 2) { /* the ball drops out of the sky and bounces; Chad stares, then hops on */
+        const fall = t < 1.1 ? 11 * (1 - (t / 1.1) * (t / 1.1)) : Math.abs(Math.sin((t - 1.1) * 6)) * 1.7 * Math.exp(-(t - 1.1) * 2.4), k = ease((t - 2.7) / 0.7);
+        if (h) { const R = h.userData.rider; h.position.y = r + fall; R.position.set(2.0 * (1 - k), mix(-h.position.y, r, k) + Math.sin(k * Math.PI) * 1.5, -2.1 * (1 - k)); roll = t * 0.6; }
+        if (u.glow) { const p = 3 * (1 + Math.sin(t * 4) * 0.15) * Math.min(1, t / 1.1); u.glow.scale.set(p, 0.2, p); }
+        cheer = t > 3.5; e.x = eye.x + Math.sin(t * 0.4) * 0.7; break; }
+      { const z = 2 - Math.min(t, 10.4) * 3.6; /* the first roll: every glug makes the ball bigger */
+        for (const q of u.row || []) if (!q.done && z - u.rNow * 0.6 < q.z) { q.done = true; q.m.visible = false; u.rT += q.g; if (h) { try { addSwallowed(h, q.id); } catch (er) { /* skip */ } } }
+        u.rNow += (u.rT - u.rNow) * Math.min(1, dt * 4);
+        if (h) { setHeroSize(h, u.rNow); h.position.z = z; h.position.y = u.rNow + (t > 10.4 ? Math.abs(Math.sin(t * 5)) * 0.4 : 0); h.rotation.y = t > 10.4 ? Math.PI : 0; if (u.heroShadow) u.heroShadow.scale.set(u.rNow * 0.95, u.rNow * 0.95, 1); }
+        roll = -z / Math.max(0.4, u.rNow); speed = t < 10.4 ? 9 : 0; cheer = t > 10.4; const g = u.rNow - 0.6;
+        e.z = eye.z + (z - 2) + g * 3.3; e.y = eye.y + g * 1.5; e.x = eye.x + g * 0.7; l.z = look.z + (z - 2) + g * 2.4; l.y = look.y + g * 0.9; break; }
+    }
     case 'history': { const k = ease(t / 5); l.y = mix(1.5, look.y + 3, k); e.z = eye.z + 3 - k * 3; e.x = Math.sin(t * 0.25) * 1.2; break; }
     case 'meet': { const k = ease((t - 0.6) / 3.6); l.y = mix(1.2, look.y + 3, k); l.z = mix(0, look.z, k); e.y = eye.y + k * 0.6; if (h) h.position.y = r + Math.max(0, Math.sin(t * 6)) * 0.12 * (k >= 1 ? 1 : 0); cheer = k >= 1; break; }
     case 'why': { const an = Math.sin(t * 0.45) * 0.3, d = Math.hypot(eye.x - look.x, eye.z - look.z); e.x = look.x + Math.sin(an) * d; e.z = look.z + Math.cos(an) * d; if (h) { h.position.y = r + Math.abs(Math.sin(t * 4.2)) * 0.45; h.rotation.y = Math.PI + Math.sin(t * 1.3) * 0.5; } cheer = true; break; }
