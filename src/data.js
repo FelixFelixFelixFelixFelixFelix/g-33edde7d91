@@ -780,15 +780,10 @@ export function cityStory(ci) {
     { emoji: '🔮', title: c.city, cap: `${cityLen(ci)} levels. Start small, grow huge, and on the last one glug ${c.sight}!`, sky, art: { k: 'goal', ci } }];
 }
 export const COMIC = [
-  { img: 'comic_1', cap: 'Chad was a regular boy. Regular house. Regular dog. Regular Tuesday.' },
+  { img: 'comic_1', cap: 'Chad was a regular kid. Regular house. Regular dog. Regular Tuesday.' },
   { img: 'comic_2', cap: 'Then one night he looked up and thought: "I want to glug the WHOLE WORLD."' },
-  { img: 'comic_3', cap: 'Then he found a MAGIC ball. Where? Who knows. He’s Chad. He started small: a candy, a duck, a cat.' },
-  { img: 'comic_4', cap: 'Every glug made the ball bigger. And the bigger it got, the bigger the things it could glug: cats, cars, houses...' },
-  { emoji: '🌴', title: 'First stop: Los Angeles', cap: 'Roll down the streets and glug everything smaller than you. Hold ⚡ to go faster, charge 🦘 for a super jump and 🌀 for a spin dash. Grow big enough and you can swallow the famous landmark at the end!', sky: 'linear-gradient(#2a8cff, #7fd4ff)' },
-  { emoji: '🌎', title: 'Then pick your next place', cap: 'Spin the globe and choose where to roll next: Las Vegas, London, Tokyo, Hawaii... Every place Chad clears, he swallows whole, and one more place opens up.', sky: 'linear-gradient(#1a7a3a, #8fe03a)' },
-  { emoji: '🤖', title: 'Meet the Clankers', cap: 'Clear your first city and the Clanker Garden opens: little robot cats to raise, carry about, feed and race. Their wins earn tokens and new balls for Chad.', sky: 'linear-gradient(#7fd0ff, #d8ffd0)' },
-  { emoji: '🚀', title: '...and then, SPACE', cap: 'When Earth is glugged, a rocket takes Chad up to Mars and the planets, then the moons, the Sun, the galaxy... and THE UNIVERSE.', sky: 'linear-gradient(#0b0b2e, #5a3aa0)', art: { k: 'rocket', step: 0 } },
-  { emoji: '🟢', title: 'Ready, Chad?', cap: 'Roll it. Glug it. Get HUGE!', sky: 'linear-gradient(#ffd23f, #ff8a3c)' },
+  { img: 'comic_3', cap: 'So he found a MAGIC ball. Where? Who knows. He’s Chad.' },
+  { img: 'comic_4', cap: 'Every glug makes the ball bigger. Candy. Cats. Cars. Cities. Let’s ROLL!' },
 ];
 
 /** Saves from before the made-up starter streets were removed: move level numbers, stars and medals onto the real-city tour. */

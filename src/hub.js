@@ -175,6 +175,8 @@ export class Hub {
     if (kind === 'down') this.dn = { x: e.clientX, y: e.clientY };
     else if (kind === 'up' && this.dn) { const dx = e.clientX - this.dn.x, dy = e.clientY - this.dn.y; this.dn = null;
       if (Math.hypot(dx, dy) < 14) this.tap(e.clientX, e.clientY);
+      else if (Math.abs(dx) > 30 && Math.abs(dx) >= Math.abs(dy)) this.stepDir(dx < 0 ? 1 : -1, 0); /* swipe sideways: hop to the next place that way */
+      else if (this.layer === 'globe' && Math.abs(dy) > 30) this.stepDir(0, dy < 0 ? -1 : 1);
       else if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) this.goTo(this.target + (dy < 0 ? 1 : -1) * (Math.abs(dy) > 260 ? 5 : Math.abs(dy) > 140 ? 2 : 1)); }
   }
   tap(cx, cy) {

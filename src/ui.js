@@ -102,7 +102,9 @@ export function initUI(game) {
   $('title').addEventListener('click', () => {
     initAudio(); sfx.click();
     $('title').classList.remove('live3d');
-    showStory(COMIC, () => { const first = !save.seenComic; save.seenComic = true; persist(); if (!save.firstCity) pickCity(() => (first ? play(save.level) : goHome())); else if (first) play(save.level); else goHome(); }); // the story plays every time (Skip is right there)
+    /* the opening story plays once, on a new game; after that the title goes straight home (the Story button replays it) */
+    if (save.seenComic) { if (!save.firstCity) pickCity(goHome); else goHome(); return; }
+    showStory(COMIC, () => { save.seenComic = true; persist(); if (!save.firstCity) pickCity(() => play(save.level)); else play(save.level); });
   });
   // One slide show for both the opening comic (pictures) and the city stories (colour cards with a caption).
   let comicI = 0, slides = COMIC, slidesDone = null;
@@ -133,6 +135,7 @@ export function initUI(game) {
     else if (pic) { img.style.display = pic === 'live' ? 'none' : ''; if (pic !== 'live') img.src = pic; card.style.display = 'flex'; card.style.background = 'none'; $('comic-emoji').textContent = ''; $('comic-title').textContent = c.title; }
     else { img.style.display = 'none'; card.style.display = 'flex'; card.style.background = c.sky; $('comic-emoji').textContent = c.emoji; $('comic-title').textContent = c.title; }
     $('comic-cap').textContent = c.cap;
+    { const d = $('comic-dots'); if (d) d.innerHTML = slides.length > 1 && slides.length <= 12 ? slides.map((_, k) => `<i class="${k === comicI ? 'on' : k < comicI ? 'was' : ''}"></i>`).join('') : ''; }
     $('comic-next').textContent = comicI === slides.length - 1 ? "Let's go! ▸" : 'Next ▸';
     sfx.tick();
   }
@@ -153,6 +156,8 @@ export function initUI(game) {
   function endComic() { stopMovie(); if (slidesDone) { const fn = slidesDone; slidesDone = null; slides = COMIC; fn(); return; } const first = !save.seenComic; save.seenComic = true; persist(); if (!save.firstCity) pickCity(() => { if (first) play(save.level); else goHome(); }); else if (first) play(save.level); else goHome(); }
   $('comic-next').addEventListener('click', () => { comicI++; if (comicI >= slides.length) endComic(); else drawComic(); });
   $('comic-skip').addEventListener('click', endComic);
+  { const m = $('res-more'); if (m) m.addEventListener('click', () => { const sh = m.closest('.sheet'), on = sh.classList.toggle('full'); m.textContent = on ? 'Hide the full score ▴' : 'See the full score ▾'; }); }
+  { const pn = document.querySelector('#comic .panel'); if (pn) pn.addEventListener('click', () => $('comic-next').click()); }
 
   // ------------------------------------------------------------ home
   function goHome() { gardenLock(); syncSign();
@@ -215,7 +220,7 @@ export function initUI(game) {
     $('pet-hint').textContent = layer === 'globe' ? (picksLeft(save) ? 'tap a 🔒 place to unlock it' : 'tap a place, tap again to go there') : layer === 'levels' ? `${w.p.name} · tap a stop, tap again to play` : 'tap a world, tap again to enter';
   }
   // the garden, always one tap away in the corner of the map
-  function gardenCorner() { let g = $('hub-garden'); if (!g) { g = document.createElement('button'); g.id = 'hub-garden'; g.className = 'btn small'; g.style.cssText = 'position:absolute;right:10px;top:21%;z-index:3;pointer-events:auto'; g.textContent = '🌱 Garden'; $('home').appendChild(g); g.addEventListener('click', () => { sfx.tick(); openGarden(); }); } g.style.display = save.gardenOpen ? '' : 'none'; }
+  function gardenCorner() { let g = $('hub-garden'); if (!g) { g = document.createElement('button'); g.id = 'hub-garden'; g.className = 'btn small'; g.style.cssText = 'position:absolute;right:10px;top:21%;z-index:3;pointer-events:auto'; g.textContent = '🌱 Garden'; $('home').appendChild(g); g.addEventListener('click', () => { sfx.tick(); openGarden(); }); } g.style.display = 'none'; /* the Garden lives in the bottom bar now */ }
   function nextPlace() { const i = nextLevel(save); return i >= 0 ? getLevel(i).place : null; }
   function enterHub() {
     const cur = getLevel(Math.min(save.level, totalLevels() - 1)), c = cur.tour !== undefined ? TOUR[cur.tour] : null;

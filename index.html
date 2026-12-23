@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="assets/art/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="party.css">
+<link rel="stylesheet" href="ui2.css">
 </head>
 <body>
 <div id="app">
@@ -39,7 +40,9 @@
   <section id="comic" class="screen solid dark">
     <div class="panel"><img id="comic-img" alt="" draggable="false"><div id="comic-card" class="citycard"><span id="comic-emoji"></span><b id="comic-title"></b></div></div>
     <p id="comic-cap" class="caption"></p>
-    <div class="row"><button id="comic-skip" class="btn ghost small">Skip</button><button id="comic-next" class="btn primary">Next ▸</button></div>
+    <div class="comic-dots" id="comic-dots"></div>
+    <button id="comic-next" class="btn primary">Next ▸</button>
+    <button id="comic-skip" class="btn small">Skip ▸▸</button>
   </section>
 
   <!-- Home / den -->
@@ -57,19 +60,21 @@
       <div class="diet" id="home-diet"></div>
     </div>
     <div class="pet-hint" id="pet-hint">tap Chad!</div>
+    <div class="side-stack" id="side-left">
+      <button class="sidebtn" data-open="daily" id="daily-btn"><span>🎁</span><small>Daily</small><i class="badge" id="daily-badge">!</i></button>
+      <button class="sidebtn" data-open="balls" id="balls-btn"><span>🔮</span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
+    </div>
+    <div class="dock" id="dock2"></div>
     <div class="home-bottom">
-      <div class="dock" id="dock2"><button class="round" id="garden-btn"><span>🌱</span><small>Garden</small></button><button class="round" data-open="power"><span>⚡</span><small>Power Up</small></button><button class="round" data-open="modes" id="modes-btn"><span>🎮</span><small>Games</small></button><button class="round" id="free-home"><span>🌍</span><small>Free Roam</small></button><button class="round" id="story-btn"><span>📜</span><small>Story</small></button><button class="round" data-open="cards"><span>📮</span><small>Postcards</small></button></div>
-      <div class="dock">
-        <button class="round" data-open="balls" id="balls-btn"><span>🔮</span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
-        <button class="round" data-open="trophies"><span>🏆</span><small>Trophies</small></button>
-        <button class="round" data-open="hats"><span>🎩</span><small>Hats</small></button>
-        <button class="round" data-open="album"><span>📖</span><small>Glugpedia</small></button>
-        <button class="round" data-open="map"><span>🗺️</span><small>Map</small></button>
-        <button class="round" data-open="secrets"><span>⭐</span><small>Secrets</small></button>
-        <button class="round" data-open="daily" id="daily-btn"><span>🎁</span><small>Daily</small><i class="badge" id="daily-badge">!</i></button>
-      </div>
-      <button id="play" class="btn primary huge"><span id="play-label">PLAY</span><small id="play-sub">Level 1</small></button>
       <div class="jar" id="home-jar"></div>
+      <button id="play" class="btn primary huge"><span id="play-label">PLAY</span><small id="play-sub">Level 1</small></button>
+      <nav class="tabbar">
+        <button class="tab" id="garden-btn"><span>🌱</span><small>Garden</small></button>
+        <button class="tab" data-open="modes" id="modes-btn"><span>🎮</span><small>Games</small></button>
+        <button class="tab" data-open="power"><span>⚡</span><small>Power Up</small></button>
+        <button class="tab" data-open="coll"><span>🏆</span><small>Collection</small></button>
+        <button class="tab" data-open="more"><span>☰</span><small>More</small></button>
+      </nav>
     </div>
   </section>
 
@@ -103,7 +108,7 @@
       <h2>Paused</h2>
       <button class="btn primary" id="resume">Resume</button>
       <button class="btn" id="retry">Restart level</button>
-      <button class="btn" id="quit">Back to den</button>
+      <button class="btn" id="quit">Back to map</button>
     </div>
   </section>
 
@@ -114,6 +119,7 @@
       <div class="meal" id="res-meal"></div>
       <div class="stars" id="res-stars"><span>★</span><span>★</span><span>★</span></div>
       <div class="stat-row"><div class="stat"><small>Glugged</small><b id="res-grumps">0/0</b></div><div class="stat"><small>Size</small><b id="res-chonk">0</b></div><div class="stat"><small>Coins</small><b id="res-coins">+0</b></div></div>
+      <button class="btn small" id="res-more">See the full score ▾</button>
       <div class="res-rows" id="res-rows"></div>
       <div class="growth small"><div class="growth-head"><b id="res-form"></b><span id="res-next"></span></div><div class="bar"><i id="res-growth"></i></div></div>
       <div class="keys" id="res-keys"></div>
@@ -163,6 +169,21 @@
     <div class="cc-ribbon">CLANKERS</div>
     <img src="assets/art/clanker-lineup.webp" alt="The eleven Clankers" draggable="false">
     <div class="cc-tap">TAP TO VISIT</div></div>
+  <section id="coll" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Collection</h2><button class="x" data-close>✕</button></div><div class="menu-grid">
+    <button class="menu-tile c1" data-open="trophies"><span>🏆</span><b>Trophies</b><small>Landmarks in 3D</small></button>
+    <button class="menu-tile c2" data-open="balls"><span>🔮</span><b>Balls</b><small>Pick your ball</small></button>
+    <button class="menu-tile c3" data-open="hats"><span>🎩</span><b>Hats</b><small>Dress Chad up</small></button>
+    <button class="menu-tile c4" data-open="album"><span>📖</span><b>Glugpedia</b><small>Everything glugged</small></button>
+    <button class="menu-tile c5" data-open="cards"><span>📮</span><b>Postcards</b><small>One per city</small></button>
+    <button class="menu-tile c6" data-open="secrets"><span>⭐</span><b>Golden Finds</b><small>Hidden secrets</small></button>
+  </div></div></section>
+  <section id="more" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>More</h2><button class="x" data-close>✕</button></div><div class="menu-grid">
+    <button class="menu-tile c2" data-open="map"><span>🗺️</span><b>Map</b><small>Every stage</small></button>
+    <button class="menu-tile c1" data-open="records"><span>🥇</span><b>Records</b><small>Your top tens</small></button>
+    <button class="menu-tile c4" id="story-btn"><span>📜</span><b>Story</b><small>Watch it again</small></button>
+    <button class="menu-tile c5" id="free-home"><span>🌍</span><b>Free Roam</b><small>No rush, just glug</small></button>
+    <button class="menu-tile c3" data-open="settings"><span>⚙️</span><b>Settings</b><small>Sound and more</small></button>
+  </div></div></section>
   <section id="trophies" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Trophy Room</h2><button class="x" data-close>✕</button></div><p class="sub" id="trophies-sub"></p><div class="grid3" id="trophies-grid"></div></div></section>
   <section id="trophy-view" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2 id="tv-name">Trophy</h2><button class="x" id="tv-close">✕</button></div><p class="sub" id="tv-sub"></p><canvas id="tv-canvas"></canvas><p class="sub">Drag to spin it round</p></div></section>
   <section id="records" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Records</h2><button class="x" data-close>✕</button></div><div id="records-list" class="list"></div></div></section>
