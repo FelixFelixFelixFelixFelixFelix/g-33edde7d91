@@ -7,7 +7,7 @@ const CORE = ['./', 'index.html', 'style.css', 'manifest.webmanifest',
   'assets/art/title_keyart.jpg', 'assets/art/title_wide.jpg', 'assets/art/title_tall.jpg', 'assets/art/wordmark.png', 'assets/art/comic_1.jpg', 'assets/art/comic_2.jpg', 'assets/art/comic_3.jpg', 'assets/art/comic_4.jpg',
   'assets/art/clanker-lineup.webp', 'assets/art/icon-192.png', 'assets/art/icon-512.png'];
 // The extra modes. One of these failing to download must not stop the main game from being saved for offline play.
-const EXTRA = ['party.css', 'src/party.js', 'src/city-game.js', 'src/hooks.js', 'src/roam.js', 'src/story-art.js', 'src/hub.js', 'src/garden.js', 'src/city-level.js', 'src/city-models.js', 'src/things.js'];
+const EXTRA = ['party.css', 'src/party.js', 'src/city-game.js', 'src/hooks.js', 'src/roam.js', 'src/story-art.js', 'src/hub.js', 'src/garden.js', 'src/arcade.js', 'src/city-level.js', 'src/city-models.js', 'src/things.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE).then(() => Promise.all(EXTRA.map((f) => c.add(f).catch(() => {}))))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
