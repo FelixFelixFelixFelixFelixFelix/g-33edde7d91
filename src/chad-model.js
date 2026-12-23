@@ -1,4 +1,4 @@
-// chad-model.js — Chad's real model (made in Tripo, rigged with a Mixamo skeleton), loaded from
+// chad-model.js — Chad's real model (the owner's blocky v2 from Tripo, Mixamo-named skeleton; texture cleaned by tools/fix-chad-texture.py), loaded from
 // models/chad.glb. makeChadRig() gives a fresh skinned copy plus a pose helper that turns bones in
 // RIDER space (x = Chad's right, y = up, -z = the way he faces), so the animation code never has
 // to know the skeleton's own odd bone axes.

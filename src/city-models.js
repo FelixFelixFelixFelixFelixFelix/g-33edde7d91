@@ -1416,7 +1416,7 @@ function heroGeos() {
   const G = {};
   const mk = (fn) => { const k = new Kit(); fn(k); return finish(k, false).geo; };
   // leg, local origin at hip, foot bottom at y=-0.34
-  // the final character sheet (art/chad-sheet.jpg): blocky limbs, gold hood and trims, black track pants, red sneakers
+  // the block-built stand-in shown until models/chad.glb loads (current look: art/chad-v2-refs): blocky limbs, gold trims, black track pants, red sneakers
   // leg, local origin at hip, foot bottom at y=-0.34
   G.leg = mk((k) => {
     k.box(HC.shorts, 0.104, 0.27, 0.11, 0, -0.125, 0);
