@@ -4,11 +4,13 @@ import { initUI } from './ui.js';
 import { initParty } from './party.js';
 import { sfx, haptic } from './audio.js';
 import { save, persist } from './save.js';
+import { initIcons } from './icons.js';
 
 const game = new CityGame(document.getElementById('c'), document.getElementById('fx'));
 const ui = initUI(game);
 window.__game = game; // handy for debugging in the console
 window.__ui = ui;
+try { initIcons(); } catch (e) { console.warn('icons', e); } // the game's own icons in place of emoji
 
 // Party: 2-4 players on one phone. It pays a few coins per game played, win or lose.
 ui.mods.party = initParty({

@@ -138,3 +138,36 @@ body.hub #home .pet-hint, .pet-hint { position: absolute; left: 0; right: 0; bot
 .sheet.result .stat b { font-size: 22px; white-space: nowrap; }
 .sheet.result .btn.huge { width: 100%; font-size: 36px; padding: 10px 20px 8px; animation: none; }
 .sheet.result .row { display: flex; gap: 8px; width: 100%; } .sheet.result .row .btn { flex: 1; padding: 8px 4px; }
+
+/* ---------- the game's own icons ---------- */
+.ic { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; overflow: visible; flex: none; }
+.tab span .ic { width: 30px; height: 30px; } .sidebtn span .ic { width: 32px; height: 32px; } .menu-tile span .ic { width: 58px; height: 58px; display: block; }
+.menu-tile span { filter: drop-shadow(0 4px 0 rgba(27, 19, 64, .3)); font-size: 0; line-height: 0; }
+button.chip .ic { width: 24px; height: 24px; vertical-align: middle; } .chip > span { display: inline-flex; }
+.chip .ic { width: 22px; height: 22px; }
+.tile .big .ic, .trophy .big .ic { width: 40px; height: 40px; }
+@media (max-height: 700px) { .menu-tile span .ic { width: 44px; height: 44px; } .tab span .ic { width: 26px; height: 26px; } }
+
+/* mini-game end card */
+#arcade-end { width: min(340px, 100%); padding: 16px 16px 18px; margin-bottom: calc(var(--sab) + 6vh); background: var(--paper); border-radius: 24px; box-shadow: 0 7px 0 var(--ink); }
+#arcade-end h2 { font-size: 46px; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; margin: 0 0 6px; line-height: 1; }
+#arcade-end p { font-size: 15px; margin: 0 0 14px; color: #4a416e; } #arcade-end .row .btn { flex: 1; padding: 11px 6px; font-size: 20px; }
+#arcade-main { -webkit-text-stroke: 6px var(--ink); text-shadow: none; font-size: clamp(30px, 10vw, 44px); max-width: 92vw; line-height: 1; }
+#arcade .garden-top, .garden-top { width: 100%; gap: 8px; } .garden-top .chip { margin-left: auto; } .garden-top .chip + .chip { margin-left: 0; }
+
+/* things you can buy show in full colour with a price tag; only truly locked things go grey */
+.tile.buy { background: #fff; } .tile.buy small { background: var(--sun); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 8px; opacity: 1; font-family: 'Lilita One'; font-size: 12px; margin-top: 3px; display: inline-flex; align-items: center; gap: 2px; }
+.qm { font-style: normal; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #cfc6e6; border: 2px solid #a79fc4; color: #6d648f; font-family: 'Lilita One'; font-size: 22px; }
+.item.locked { background: #f1edf9; border-color: #a79fc4; box-shadow: none; } .item.locked .big { filter: none; }
+.tile.locked .big, .trophy.locked .big { opacity: .55; }
+.trophy { border: var(--line); box-shadow: 0 4px 0 var(--ink); } .trophy.locked { background: #e6e1f2; border-color: #a79fc4; box-shadow: none; opacity: 1; color: #6d648f; }
+#tv-canvas { border: var(--line); }
+
+/* in the level: the size ruler sits in the stack under the top bar (never on top of the task), and the speed readout sits clear of the buttons */
+.rulerpill { position: static; transform: none; margin-top: 6px; }
+.speedo { right: auto; left: 50%; transform: translateX(-50%); text-align: center; bottom: calc(18px + var(--sab)); }
+.speedo b { font-size: clamp(26px, 7vw, 38px); display: inline; } .speedo small { font-size: 13px; }
+.fastbtn .ic { width: 34px; height: 34px; }
+body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate; background: linear-gradient(#ffe36a, #ff9a20); }
+@keyframes trickpulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+#city-pick h2 { font-size: 28px !important; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: none !important; } #city-pick .btn { background: #fff; } #city-pick p { font-weight: 600; text-shadow: 0 2px 0 rgba(27, 19, 64, .5); }

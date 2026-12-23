@@ -48,7 +48,7 @@
   <!-- Home / den -->
   <section id="home" class="screen pass">
     <div class="topbar">
-      <button class="chip" data-open="settings" aria-label="Settings">⚙️</button>
+      <button class="chip" data-open="settings" aria-label="Settings"><span data-ic="settings"></span></button>
       <div class="spacer"></div>
       <div class="chip" data-open="daily"><span>🔥</span><b id="home-streak">0</b></div>
       <div class="chip"><span>🔑</span><b id="home-keys">0</b><small>/3</small></div>
@@ -61,19 +61,19 @@
     </div>
     <div class="pet-hint" id="pet-hint">tap Chad!</div>
     <div class="side-stack" id="side-left">
-      <button class="sidebtn" data-open="daily" id="daily-btn"><span>🎁</span><small>Daily</small><i class="badge" id="daily-badge">!</i></button>
-      <button class="sidebtn" data-open="balls" id="balls-btn"><span>🔮</span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
+      <button class="sidebtn" data-open="daily" id="daily-btn"><span data-ic="daily"></span><small>Daily</small><i class="badge" id="daily-badge">!</i></button>
+      <button class="sidebtn" data-open="balls" id="balls-btn"><span data-ic="balls"></span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
     </div>
     <div class="dock" id="dock2"></div>
     <div class="home-bottom">
       <div class="jar" id="home-jar"></div>
       <button id="play" class="btn primary huge"><span id="play-label">PLAY</span><small id="play-sub">Level 1</small></button>
       <nav class="tabbar">
-        <button class="tab" id="garden-btn"><span>🌱</span><small>Garden</small></button>
-        <button class="tab" data-open="modes" id="modes-btn"><span>🎮</span><small>Games</small></button>
-        <button class="tab" data-open="power"><span>⚡</span><small>Power Up</small></button>
-        <button class="tab" data-open="coll"><span>🏆</span><small>Collection</small></button>
-        <button class="tab" data-open="more"><span>☰</span><small>More</small></button>
+        <button class="tab" id="garden-btn"><span data-ic="garden"></span><small>Garden</small></button>
+        <button class="tab" data-open="modes" id="modes-btn"><span data-ic="games"></span><small>Games</small></button>
+        <button class="tab" data-open="power"><span data-ic="power"></span><small>Power Up</small></button>
+        <button class="tab" data-open="coll"><span data-ic="coll"></span><small>Collection</small></button>
+        <button class="tab" data-open="more"><span data-ic="more"></span><small>More</small></button>
       </nav>
     </div>
   </section>
@@ -81,8 +81,8 @@
   <!-- HUD -->
   <section id="hud" class="screen pass">
     <div class="topbar">
-      <button class="chip" id="pause-btn" aria-label="Pause">⏸</button>
-      <button class="chip" id="rec-btn" aria-label="Record a clip">⏺</button>
+      <button class="chip" id="pause-btn" aria-label="Pause"><span data-ic="pause"></span></button>
+      <button class="chip" id="rec-btn" aria-label="Record a clip"><span data-ic="rec"></span></button>
       <div class="levelpill"><b id="hud-level">1</b><div class="bar thin"><i id="hud-prog"></i></div></div>
       <div class="chip"><span>💎</span><b id="hud-gems">0</b></div>
       <div class="chip"><span>🔑</span><b id="hud-keys">0</b></div>
@@ -170,19 +170,19 @@
     <img src="assets/art/clanker-lineup.webp" alt="The eleven Clankers" draggable="false">
     <div class="cc-tap">TAP TO VISIT</div></div>
   <section id="coll" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Collection</h2><button class="x" data-close>✕</button></div><div class="menu-grid">
-    <button class="menu-tile c1" data-open="trophies"><span>🏆</span><b>Trophies</b><small>Landmarks in 3D</small></button>
-    <button class="menu-tile c2" data-open="balls"><span>🔮</span><b>Balls</b><small>Pick your ball</small></button>
-    <button class="menu-tile c3" data-open="hats"><span>🎩</span><b>Hats</b><small>Dress Chad up</small></button>
-    <button class="menu-tile c4" data-open="album"><span>📖</span><b>Glugpedia</b><small>Everything glugged</small></button>
-    <button class="menu-tile c5" data-open="cards"><span>📮</span><b>Postcards</b><small>One per city</small></button>
-    <button class="menu-tile c6" data-open="secrets"><span>⭐</span><b>Golden Finds</b><small>Hidden secrets</small></button>
+    <button class="menu-tile c1" data-open="trophies"><span data-ic="coll"></span><b>Trophies</b><small>Landmarks in 3D</small></button>
+    <button class="menu-tile c2" data-open="balls"><span data-ic="balls"></span><b>Balls</b><small>Pick your ball</small></button>
+    <button class="menu-tile c3" data-open="hats"><span data-ic="hats"></span><b>Hats</b><small>Dress Chad up</small></button>
+    <button class="menu-tile c4" data-open="album"><span data-ic="album"></span><b>Glugpedia</b><small>Everything glugged</small></button>
+    <button class="menu-tile c5" data-open="cards"><span data-ic="cards"></span><b>Postcards</b><small>One per city</small></button>
+    <button class="menu-tile c6" data-open="secrets"><span data-ic="star"></span><b>Golden Finds</b><small>Hidden secrets</small></button>
   </div></div></section>
   <section id="more" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>More</h2><button class="x" data-close>✕</button></div><div class="menu-grid">
-    <button class="menu-tile c2" data-open="map"><span>🗺️</span><b>Map</b><small>Every stage</small></button>
-    <button class="menu-tile c1" data-open="records"><span>🥇</span><b>Records</b><small>Your top tens</small></button>
-    <button class="menu-tile c4" id="story-btn"><span>📜</span><b>Story</b><small>Watch it again</small></button>
-    <button class="menu-tile c5" id="free-home"><span>🌍</span><b>Free Roam</b><small>No rush, just glug</small></button>
-    <button class="menu-tile c3" data-open="settings"><span>⚙️</span><b>Settings</b><small>Sound and more</small></button>
+    <button class="menu-tile c2" data-open="map"><span data-ic="map"></span><b>Map</b><small>Every stage</small></button>
+    <button class="menu-tile c1" data-open="records"><span data-ic="records"></span><b>Records</b><small>Your top tens</small></button>
+    <button class="menu-tile c4" id="story-btn"><span data-ic="story"></span><b>Story</b><small>Watch it again</small></button>
+    <button class="menu-tile c5" id="free-home"><span data-ic="roam"></span><b>Free Roam</b><small>No rush, just glug</small></button>
+    <button class="menu-tile c3" data-open="settings"><span data-ic="settings"></span><b>Settings</b><small>Sound and more</small></button>
   </div></div></section>
   <section id="trophies" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Trophy Room</h2><button class="x" data-close>✕</button></div><p class="sub" id="trophies-sub"></p><div class="grid3" id="trophies-grid"></div></div></section>
   <section id="trophy-view" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2 id="tv-name">Trophy</h2><button class="x" id="tv-close">✕</button></div><p class="sub" id="tv-sub"></p><canvas id="tv-canvas"></canvas><p class="sub">Drag to spin it round</p></div></section>

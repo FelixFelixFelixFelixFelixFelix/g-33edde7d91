@@ -698,7 +698,7 @@ export function initUI(game) {
     for (const h of HATS) {
       const owned = save.hats.includes(h.id), sel = save.hat === h.id;
       const how = { shop: `🪙 ${h.cost}`, fridge: 'In the Fridge', daily: 'Daily day 7', secret: '3 Golden Snacks', free: '' }[h.how];
-      const t = document.createElement('button'); t.className = `tile${sel ? ' sel' : ''}${owned ? '' : ' locked'}`;
+      const t = document.createElement('button'); t.className = `tile${sel ? ' sel' : ''}${owned ? '' : h.how === 'shop' ? ' buy' : ' locked'}`;
       t.innerHTML = `<span class="big">${HAT_ICON[h.id]}</span><b>${h.name}</b><small>${sel ? 'Wearing' : owned ? 'Tap to wear' : how}</small>`;
       t.addEventListener('click', () => {
         if (owned) { save.hat = h.id; persist(); game.showStage(save.form, save.hat); game.petStage(); drawHats(); return; }
@@ -750,7 +750,7 @@ export function initUI(game) {
   }
   function drawSecrets() {
     $('secrets-count').textContent = `${save.secrets.length}/${SECRETS.length}`;
-    $('secrets-list').innerHTML = SECRETS.map((s) => { const have = save.secrets.includes(s.id); return `<div class="item${have ? '' : ' locked'}"><span class="big">${have ? '⭐' : '❔'}</span><div><b>${have ? s.name : '???'}</b><small>${s.where}</small></div></div>`; }).join('');
+    $('secrets-list').innerHTML = SECRETS.map((s) => { const have = save.secrets.includes(s.id); return `<div class="item${have ? '' : ' locked'}"><span class="big">${have ? '⭐' : '<i class="qm">?</i>'}</span><div><b>${have ? s.name : '???'}</b><small>${s.where}</small></div></div>`; }).join('');
   }
   function drawDaily() {
     const st = dailyState();
