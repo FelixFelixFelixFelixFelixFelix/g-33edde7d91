@@ -1118,13 +1118,13 @@ export class CityLevel extends Level {
     const base = new THREE.Mesh(geo.box, dark); base.scale.set(6.4, 0.4, 2.2); base.position.set(0, 0.2, -1.2); g.add(base);
     const tops = [];
     for (const sx of [-1, 1]) {
-      for (let i = 0; i < 6; i++) { const seg = new THREE.Mesh(geo.cyl, i % 2 ? white : red); seg.scale.set(0.34, 0.7, 0.34); seg.position.set(sx * (2.5 + i * 0.07), 0.75 + i * 0.7, -1.2); g.add(seg); }
-      const knob = new THREE.Mesh(geo.sphere, gold); knob.scale.setScalar(0.5); knob.position.set(sx * 2.9, 4.75, -1.2); g.add(knob);
+      for (let i = 0; i < 6; i++) { const seg = new THREE.Mesh(geo.box, i % 2 ? white : red); seg.scale.set(0.62, 0.7, 0.62); /* square posts: boxes, like everything else */ seg.position.set(sx * (2.5 + i * 0.07), 0.75 + i * 0.7, -1.2); g.add(seg); }
+      const knob = new THREE.Mesh(geo.box, gold); knob.scale.setScalar(0.92); knob.position.set(sx * 2.9, 4.85, -1.2); knob.rotation.y = Math.PI / 4; g.add(knob);
       tops.push(new THREE.Vector3(sx * 2.9, 4.45, -1.2));
     }
     const arm = new THREE.Group(); arm.position.set(0, 1.7, 0); g.add(arm);
     const bowlLocal = new THREE.Vector3(0, 0.55, 3.9);
-    const pouch = new THREE.Mesh(geo.sphere, dark); pouch.scale.set(0.95, 0.22, 0.95); pouch.position.set(0, 0.35, 3.9); arm.add(pouch);
+    const pouch = new THREE.Mesh(geo.box, dark); pouch.scale.set(1.7, 0.3, 1.7); pouch.position.set(0, 0.35, 3.9); arm.add(pouch);
     const bands = tops.map(() => { const b = new THREE.Mesh(geo.box, rubber); g.add(b); return b; });
     const v = new THREE.Vector3(), d = new THREE.Vector3(), fw = new THREE.Vector3(0, 0, 1);
     const update = () => {

@@ -146,12 +146,11 @@ export function initUI(game) {
   function pickCity(then) {
     if (document.getElementById('city-pick')) return;
     const el = document.createElement('div'); el.id = 'city-pick';
-    el.style.cssText = 'position:fixed;inset:0;z-index:60;background:linear-gradient(#2a8cff,#7fd4ff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;font-family:inherit;color:#fff;text-align:center';
-    const icon = { 'Los Angeles': '🌴', 'New York': '🗽', 'Tokyo': '🗼', 'Mexico City': '🌮' };
-    el.innerHTML = '<h2 style="margin:0;font-size:30px;text-shadow:0 3px 0 rgba(0,0,0,.25)">WHERE DOES CHAD START?</h2><p style="margin:0;opacity:.9">Pick your first city. You unlock the rest of the world as you go!</p><div id="city-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(420px,92vw)"></div>';
-    for (const name of FIRST_CITIES) { const c = TOUR.find((t) => t.city === name), b = document.createElement('button'); b.className = 'btn primary';
-      b.style.cssText = 'padding:18px 8px;font-size:18px;display:flex;flex-direction:column;align-items:center;gap:4px';
-      b.innerHTML = `<span style="font-size:40px">${icon[name]}</span><b>${name}</b><small style="opacity:.85">${c.country}</small>`;
+    const icon = { 'Los Angeles': '🌴', 'New York': '🗽', 'Tokyo': '🗼', 'Mexico City': '🌮' }, low = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase()).replace(/ (Of|The|And) /g, (m) => m.toLowerCase());
+    el.innerHTML = '<h2>WHERE DOES CHAD START?</h2><p>Pick your first city. You unlock the rest of the world as you go!</p><div id="city-row"></div>';
+    for (const name of FIRST_CITIES) { const c = TOUR.find((t) => t.city === name), b = document.createElement('button'); b.className = 'city-card';
+      let src = null; try { src = thingThumb(game, c.landmark, 280); } catch (e) { src = null; } /* a picture of the place’s own landmark, from its 3D model */
+      b.innerHTML = `${src ? `<img alt="" src="${src}">` : `<span class="big">${icon[name]}</span>`}<b>${name}</b><small>${c.country} · ${low(c.sight.replace(/^THE /, ''))}</small>`;
       b.addEventListener('click', () => { save.firstCity = name; setFirstCity(name); persist(); sfx.secret(); el.remove(); then(); });
       el.querySelector('#city-row').appendChild(b); }
     document.body.appendChild(el);
@@ -311,7 +310,7 @@ export function initUI(game) {
     // arriving in a new city: its story plays once, before the first roll there
     // every street has its own little scene too: each plays once, before the first roll on it
     const def = getLevel(i), seen = save.lvlStories || (save.lvlStories = []); if (def.place) save.lastPlace = def.place;
-    if (!seen.includes(def.name)) { const sl = levelStory(i); seen.push(def.name); persist(); if (sl.length) { showStory(sl, () => play(i)); return; } }
+    if (!seen.includes(def.name)) { let sl = levelStory(i); if (!seen.length && sl.length > 2) sl = [sl[0], sl.find((q) => q.art && q.art.k === 'goal') || sl[sl.length - 1]]; /* the very first stage comes right after the opening: two slides, then play (the Story button has the rest) */ seen.push(def.name); persist(); if (sl.length) { showStory(sl, () => play(i)); return; } }
     game.paused = false; show('hud'); game.startLevel(i, 0);
     if (!def.hunt && !def.bonus) { const m = (save.medals || {})[i] || 0, k = MISSIONS.findIndex((q, j) => !(m >> j & 1)); if (k > 0) setTimeout(() => { if (game.mode === 'run' && game.level && game.level.index === i) game.fx.banner(`MISSION: ${MISSIONS[k].icon} ${MISSIONS[k].name.toUpperCase()}`, 'combo'); }, 2600); }
   }
@@ -398,7 +397,7 @@ export function initUI(game) {
   setupRecorder(game.renderer && game.renderer.domElement, $('rec-btn'));
   $('pause-btn').addEventListener('click', () => { if (game.phase === 'result') return; game.paused = true; show('hud', 'pause'); });
   $('resume').addEventListener('click', () => { game.paused = false; game.last = performance.now(); show('hud'); });
-  $('retry').addEventListener('click', () => { if (gaunt) gauntletRound(); else play(game.run.index); });
+  $('retry').addEventListener('click', () => { if (gaunt) gauntletRound(); else if (race) startRace(game.run.index); /* a restarted race puts the rivals back on the line too */ else play(game.run.index); });
   $('quit').addEventListener('click', () => { if (gaunt) bankGauntlet(false); goHome(); });
 
   // ------------------------------------------------------------ results
@@ -420,7 +419,8 @@ export function initUI(game) {
     if (race && race.i === r.index && !race.done) { /* the race is settled the moment the player crosses the line */
       race.done = true; const place = r.stars > 0 ? 1 + race.rivals.filter((rv) => rv.p >= 1).length : 4, prize = [250, 120, 50, 10][place - 1], tok = place === 1 ? 1 : 0;
       save.coins += prize; save.tokens = (save.tokens || 0) + tok; const rs = save.raceStats || (save.raceStats = { runs: 0, wins: 0 }); rs.runs++; if (place === 1) rs.wins++;
-      r.rows.push({ label: 'Rival Race', value: `${ORD[place - 1]} of 4${tok ? ' · +1 🎟️' : ''}`, coins: prize }); r.racePlace = place;
+      r.rows.push({ label: 'Rival Race', value: `${ORD[place - 1]} of 4${tok ? ' · +1 🎟️' : ''}`, coins: prize }); r.racePlace = place; r.racePrize = prize;
+      { const done = race.rivals.filter((rv) => rv.p >= 1).sort((a, b) => a.T - b.T), rest = race.rivals.filter((rv) => rv.p < 1).sort((a, b) => b.p - a.p), me = { n: 'YOU', c: '#ffd23f', me: true }; r.raceOrder = place === 4 && r.stars <= 0 ? [...done, ...rest, me] : [...done, me, ...rest]; $('hud-race').hidden = true; }
       setTimeout(() => toast(place === 1 ? `You won the race! +${prize} coins · +1 token` : `${ORD[place - 1]} place. ${race ? race.rivals.slice().sort((a, b) => a.T - b.T)[0].n : 'A rival'} got there first. +${prize} coins`), 900); }
     setTimeout(newBalls, 2600);
     { /* the stage's ranking board: biggest ball. Kept on this phone, and sent to the world board when the game is online */
@@ -441,7 +441,9 @@ export function initUI(game) {
     sheet.addEventListener('pointerdown', onSkip);
     const pause = (ms) => (skip ? Promise.resolve() : wait(ms));
     const title = $('res-title'); title.classList.remove('stamp'); title.style.visibility = 'hidden';
-    title.textContent = r.city && r.city.mega ? 'MEGA CHAD!' : r.stars === 3 ? 'GLUGTASTIC!' : r.stars === 2 ? 'BIG ORB!' : 'BURP.';
+    title.textContent = r.racePlace ? ['1ST PLACE!', '2ND PLACE!', '3RD PLACE', '4TH PLACE'][r.racePlace - 1] : r.city && r.city.mega ? 'MEGA CHAD!' : r.stars === 3 ? 'GLUGTASTIC!' : r.stars === 2 ? 'BIG ORB!' : 'BURP.';
+    $('result').firstElementChild.classList.toggle('racing', !!r.racePlace);
+    { const rr = $('res-race'); rr.hidden = !r.racePlace; if (r.racePlace) rr.innerHTML = `<div class="rr-row">${r.raceOrder.map((q, k) => `<span class="${q.me ? 'me' : ''}"><i style="background:${q.c}">${k + 1}</i>${q.n}</span>`).join('')}</div><small>Race prize: +${r.racePrize} coins${r.racePlace === 1 ? ' · +1 token' : ''}</small>`; }
     const rowsEl = $('res-rows'); rowsEl.innerHTML = '';
     { let b = $('res-rank'); if (!b) { b = document.createElement('div'); b.id = 'res-rank'; b.className = 'res-rank'; $('res-stars').after(b); }
       const col = { S: '#ffd23f', A: '#ff6fc3', B: '#5ff6ff', C: '#8fe03a', D: '#c9c4bb' }[r.rank];
@@ -999,7 +1001,7 @@ export function initUI(game) {
   let arcade = null;
   function openArcade(kind) { const def = ARCADE.find((a) => a.id === kind); document.body.classList.remove('hub'); hubCard(null); $('arcade-end').hidden = true; $('arcade-name').textContent = def.icon + ' ' + def.name; let clearT = 0;
     arcade = new Arcade(kind, { onHud: ({ main, sub, meter }) => { if (main) { $('arcade-main').textContent = main; clearTimeout(clearT); clearT = setTimeout(() => { $('arcade-main').textContent = ''; }, 1500); } $('arcade-sub').textContent = sub || ''; const mt = $('arcade-meter'); mt.classList.toggle('on', meter >= 0); if (meter >= 0) mt.firstElementChild.style.bottom = `calc(${Math.round(meter * 100)}% - ${Math.round(meter * 16)}px)`; },
-      onEnd: (r) => { if (r.again) { if (!$('arcade-end').hidden) openArcade(kind); return; } $('arcade-meter').classList.remove('on'); $('arcade-sub').textContent = ''; $('arcade-score').textContent = r.text; const tok = r.place === 1 && records(kind).length > 1 ? 2 : 0, coins = Math.max(5, Math.round(kind === 'longjump' ? r.score / 4 : r.score / 20)); save.coins += coins; save.tokens = (save.tokens || 0) + tok; persist();
+      onEnd: (r) => { if (r.again) { if (!$('arcade-end').hidden) openArcade(kind); return; } $('arcade-meter').classList.remove('on'); $('arcade-sub').textContent = ''; { const el = $('arcade-score'), parts = String(r.text).split(' · '); el.textContent = ''; parts.forEach((t, k) => { const sp = document.createElement(k ? 'small' : 'span'); sp.textContent = t; el.appendChild(sp); }); /* the headline big, the rest on its own smaller line */ } const tok = r.place === 1 && records(kind).length > 1 ? 2 : 0, coins = Math.max(5, Math.round(kind === 'longjump' ? r.score / 4 : r.score / 20)); save.coins += coins; save.tokens = (save.tokens || 0) + tok; persist();
         $('arcade-place').textContent = (r.place ? `#${r.place} on your top ten` : 'Not in your top ten this time') + ` · +${coins} 🪙` + (tok ? ` · +${tok} 🎟️` : ''); $('arcade-end').hidden = false;
         { const ab = $('arcade-board'), fm = (v) => (kind === 'longjump' ? v.toFixed(1) : Math.round(v)) + def.unit; ab.textContent = worldOn() ? 'World board ▸' : 'Your board ▸'; ab.onclick = () => { sfx.tick(); openBoard(kind, def.name, fm); };
           if (r.score > 0) postRun(kind, r.score, 0).then((res) => { if (res.world && res.world.place && !$('arcade-end').hidden) ab.textContent = `World #${res.world.place} of ${res.world.count} ▸`; }); } sfx.win && r.place === 1 ? sfx.win() : sfx.tick(); } });

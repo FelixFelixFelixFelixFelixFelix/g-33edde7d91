@@ -241,3 +241,30 @@ body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate;
 #album-grid, #trophies-grid { grid-auto-rows: max-content; } #album-grid .tile { min-height: 124px; }
 .tile.locked .big:has(.qm), .trophy.locked .big:has(.qm) { filter: none; opacity: 1; }
 .cpk-grid .cpk-head { color: var(--ink); text-shadow: none; } .cpk-grid .cpk-head span { color: #e0267c; }
+
+/* Rival Race: the finishing order on the result sheet */
+.res-race { margin: 6px 0 2px; padding: 7px 8px 6px; background: #e9f6ff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); text-align: center; font-family: 'Lilita One'; color: var(--ink); }
+.res-race[hidden] { display: none; }
+.res-race .rr-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.res-race .rr-row span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; font-size: 13px; line-height: 1.1; overflow: hidden; }
+.res-race .rr-row span.me { background: var(--sun); }
+.res-race .rr-row i { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 7px; font-style: normal; font-size: 13px; color: var(--ink); }
+.res-race small { display: block; margin-top: 5px; font-family: 'Fredoka'; font-weight: 600; font-size: 12.5px; }
+/* a race result keeps to what the race needs, so the sheet still fits a phone */
+.sheet.result.racing .unlock, .sheet.result.racing .jar, .sheet.result.racing .keys, .sheet.result.racing .res-missions { display: none !important; }
+
+/* first-city picker: four cards, each with a picture of that city's landmark */
+#city-pick { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#2a8cff, #7fd4ff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; color: #fff; text-align: center; }
+#city-pick h2 { margin: 0; color: #fff; } #city-pick p { margin: 0; }
+#city-pick #city-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(420px, 92vw); }
+.city-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px 12px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink); font-family: inherit; }
+.city-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.city-card img { width: 100%; aspect-ratio: 1; max-width: 132px; border: 3px solid var(--ink); border-radius: 14px; background: #cfeaff; object-fit: cover; }
+.city-card .big { font-size: 44px; } .city-card b { font-family: 'Lilita One'; font-weight: 400; font-size: 20px; line-height: 1.1; margin-top: 4px; } .city-card small { font-weight: 600; font-size: 12px; opacity: .8; line-height: 1.15; }
+
+.hint .hand .ic { width: 58px; height: 58px; display: block; }
+/* the pull hint: the hand sits under the words and pulls down, away from them */
+#aim-hint { top: 71%; flex-direction: column-reverse; } #aim-hint .hand { animation-name: pull2; margin-top: 4px; }
+@keyframes pull2 { 0% { transform: translateY(0); } 60%, 100% { transform: translateY(44px); } }
+
+#arcade-end h2 span { display: block; font-size: clamp(30px, 9.5vw, 42px); } #arcade-end h2 small { display: block; margin-top: 4px; font-size: 19px; -webkit-text-stroke: 5px var(--ink); }

@@ -244,25 +244,25 @@ function build(a) {
 /** A picture for one story slide, as an image address; null if it cannot be drawn (the colour card shows instead). */
 /** A small picture of one thing, taken from its own 3D model with the game's renderer: for menu tiles. Returns a data URL (kept), or null. */
 const thumbs = new Map(); let tScene = null, tCam = null;
-export function thingThumb(game, id) {
-  if (thumbs.has(id)) return thumbs.get(id);
-  let out = null, piv = null;
+export function thingThumb(game, id, out = 144) {
+  const key = id + ':' + out; if (thumbs.has(key)) return thumbs.get(key);
+  let res = null, piv = null;
   try {
     if (!tScene) { tScene = new THREE.Scene(); tScene.background = skyTex(0x8fd4ff, 0xf2fbff); tScene.add(new THREE.HemisphereLight(0xffffff, 0x9aa8d8, 1.35)); const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(5, 10, 8); tScene.add(sun); tCam = new THREE.PerspectiveCamera(26, 1, 0.05, 4000); }
     const m = makeThing(id, 0); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), R = Math.max(sz.x, sz.y, sz.z, 0.001) * 0.5;
     piv = new THREE.Group(); m.position.sub(c); piv.add(m); piv.rotation.y = 0.62; tScene.add(piv);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(Math.max(sz.x, sz.z) * 0.56, 20), new THREE.MeshBasicMaterial({ color: 0x1b1530, transparent: true, opacity: 0.16, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = -sz.y / 2 + R * 0.01; piv.add(sh);
     tCam.position.set(0, R * 1.5, R * 5.4); tCam.lookAt(0, -R * 0.04, 0); tCam.near = R * 0.05; tCam.far = R * 40; tCam.updateProjectionMatrix();
-    const r = game.renderer, dom = r.domElement, pr = r.getPixelRatio(), T = Math.max(48, Math.floor(160 / pr)), px = Math.floor(T * pr);
+    const r = game.renderer, dom = r.domElement, pr = r.getPixelRatio(), T = Math.max(48, Math.floor(out * 1.1 / pr)), px = Math.floor(T * pr);
     const vp = r.getViewport(new THREE.Vector4()), sc = r.getScissor(new THREE.Vector4()), st = r.getScissorTest();
     r.setViewport(0, 0, T, T); r.setScissor(0, 0, T, T); r.setScissorTest(true); r.render(tScene, tCam);
-    const cv = document.createElement('canvas'); cv.width = cv.height = 144; cv.getContext('2d').drawImage(dom, 0, dom.height - px, px, px, 0, 0, 144, 144);
+    const cv = document.createElement('canvas'); cv.width = cv.height = out; cv.getContext('2d').drawImage(dom, 0, dom.height - px, px, px, 0, 0, out, out);
     r.setViewport(vp); r.setScissor(sc); r.setScissorTest(st);
-    out = cv.toDataURL('image/jpeg', 0.84); sh.geometry.dispose(); sh.material.dispose();
-  } catch (e) { out = null; }
+    res = cv.toDataURL('image/jpeg', 0.84); sh.geometry.dispose(); sh.material.dispose();
+  } catch (e) { res = null; }
   if (piv) tScene.remove(piv);
-  if (out) thumbs.set(id, out);
-  return out;
+  if (res) thumbs.set(key, res);
+  return res;
 }
 export function storyPicture(game, a) {
   const key = `${a.k}:${a.ci ?? 'w' + a.world}:${a.feel || ''}:${a.street || ''}`;

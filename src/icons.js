@@ -65,6 +65,7 @@ export const ICON = {
   up: p('16,3 28,15 21,15 21,29 11,29 11,15 4,15', '#6fd6ff'),
   down: p('16,29 28,17 21,17 21,3 11,3 11,17 4,17', '#6fd6ff'),
   hand: r(8.5, 12, 15.5, 16, '#ffd9b0') + r(8.5, 6, 3.9, 9, '#ffd9b0') + r(12.4, 3.5, 3.9, 11.5, '#ffd9b0') + r(16.3, 3.5, 3.9, 11.5, '#ffd9b0') + r(20.2, 6, 3.9, 9, '#ffd9b0') + p('8.5,17 4,13.5 4,19 8.5,24', '#ffd9b0'),
+  point: r(13, 2, 6.4, 15, '#ffd9b0') + p('7,13 25.5,13 25.5,24 21,29.5 11.5,29.5 7,24', '#ffd9b0') + n(14.6, 4, 3.2, 3, '#fff', 0.7) + n(19.4, 15, 1.6, 6, '#e0a878', 0.8) + n(22.6, 15.6, 1.6, 5.4, '#e0a878', 0.8),
   planet: p(OCT, '#ffb37a') + n(8, 9, 12, 3, '#ffd9b0', 0.9) + p('1,19 31,11 31,14.5 1,22.5', '#ffd23f'),
   no: p(OCT, '#fff') + p('7,10.5 10.5,7 25,21.5 21.5,25', '#ff4f6a'),
   gold: p('8,2 15,2 17,12 11.5,14', '#2f8cf0') + p('24,2 17,2 15,12 20.5,14', '#ff4f6a') + p('12,13 20,13 25,18 25,24 20,29 12,29 7,24 7,18', '#ffd23f') + n(14.6, 17, 2.8, 8.4, '#1b1340'),
@@ -92,7 +93,7 @@ const SWAP = { '\u{1FA99}': 'coin', '\u{1F511}': 'key', '\u{1F48E}': 'gem', '\u{
   '\u{1F451}': 'crown', '\u{1F36A}': 'cookie', '\u{1F300}': 'loop', '\u{1F3AF}': 'target', '\u{1F9CA}': 'ice', '\u{1F3C1}': 'flag', '\u{1F369}': 'donut', '\u{1F389}': 'party', '\u{1F3C5}': 'records', '\u{1F513}': 'unlock',
   '\u{1F998}': 'jump', '\u{1F497}': 'heart', '\u{1F496}': 'heart', '\u2764': 'heart', '\u{1F938}': 'trick', '\u{1F9F2}': 'magnet', '\u{1F94B}': 'gi', '\u{1F4A8}': 'wind', '\u{1F60B}': 'yum', '\u{1F483}': 'note',
   '\u23F1': 'timer', '\u23F3': 'timer', '\u{1F4A5}': 'boom', '\u{1F6D2}': 'cart', '\u{1F579}': 'stick', '\u{1F95A}': 'egg', '\u{1F680}': 'rocket', '\u{1F336}': 'chili', '\u{1F344}': 'shroom', '\u{1F353}': 'berry', '\u{1F455}': 'shirt',
-  '\u{1F4E3}': 'horn', '\u270F': 'pencil', '\u{1F4CD}': 'pin', '\u2714': 'check', '\u2705': 'check', '\u2B06': 'up', '\u2B07': 'down', '\u{1F932}': 'hand', '\u{1FAF3}': 'hand', '\u{1FA90}': 'planet', '\u{1F6AB}': 'no',
+  '\u{1F4E3}': 'horn', '\u270F': 'pencil', '\u{1F4CD}': 'pin', '\u2714': 'check', '\u2705': 'check', '\u2B06': 'up', '\u2B07': 'down', '\u{1F932}': 'hand', '\u{1F446}': 'point', '\u{1FAF3}': 'hand', '\u{1FA90}': 'planet', '\u{1F6AB}': 'no',
   '\u{1F947}': 'gold', '\u{1F948}': 'silver', '\u{1F949}': 'bronze',
   '\u{1F381}': 'daily', '\u{1F331}': 'garden', '\u26A1': 'power', '\u{1F3AE}': 'games', '\u{1F30D}': 'roam', '\u{1F52E}': 'balls', '\u{1F3A9}': 'hats', '\u{1F4D6}': 'album', '\u23FA': 'rec', '\u23F8': 'pause' };
 const RX = new RegExp('(' + Object.keys(SWAP).join('|') + ')\uFE0F?', 'u'), RXG = new RegExp(RX.source, 'gu');

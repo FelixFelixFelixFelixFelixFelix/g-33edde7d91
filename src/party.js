@@ -130,29 +130,32 @@ function zoneBegin(ctx, z) { ctx.save(); ctx.translate(z.cx, z.cy); if (z.flip) 
 function zonePanel(ctx, z, fill) { ctx.fillStyle = fill; rr(ctx, -z.w / 2 + 6, -z.h / 2 + 6, z.w - 12, z.h - 12, 20); ctx.fill(); }
 
 const NONE = {};
-// A Gob: round body, two big eyes, one buck tooth, tiny feet.
+// A party player: a blocky robot-cat head on two block feet. Square body, flat faces, square eyes, pointed ears,
+// in the same boxy look as Chad and the Clankers.
 // o: { rot, sx, sy, mouth 0..1, lx, ly (where it looks, -1..1), face 'ouch' | 'shut', soot 0..1, alpha }
 function drawGob(ctx, x, y, r, color, o) {
   o = o || NONE;
-  const sx = o.sx || 1, sy = o.sy || 1, lw = Math.max(1.6, r * 0.13);
+  const sx = o.sx || 1, sy = o.sy || 1, lw = Math.max(1.6, r * 0.13), box = (bx, by, w, h) => { ctx.beginPath(); ctx.rect(bx, by, w, h); };
   ctx.save();
   ctx.translate(x, y);
   if (o.rot) ctx.rotate(o.rot);
   if (o.alpha != null) ctx.globalAlpha *= o.alpha;
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+  ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.strokeStyle = INK;
   // The feet stay on the ground while the body squashes and stretches above them.
   ctx.fillStyle = shade(color, -0.4); ctx.lineWidth = lw * 0.8;
-  oval(ctx, -r * 0.42, r * 0.95, r * 0.3, r * 0.17); ctx.fill(); ctx.stroke();
-  oval(ctx, r * 0.42, r * 0.95, r * 0.3, r * 0.17); ctx.fill(); ctx.stroke();
+  box(-r * 0.74, r * 0.8, r * 0.56, r * 0.3); ctx.fill(); ctx.stroke();
+  box(r * 0.18, r * 0.8, r * 0.56, r * 0.3); ctx.fill(); ctx.stroke();
   ctx.translate(0, r * (1 - sy));
   ctx.scale(sx, sy);
-  ctx.fillStyle = color; ctx.lineWidth = lw;
-  disc(ctx, 0, 0, r); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = shade(color, 0.32); oval(ctx, 0, r * 0.4, r * 0.58, r * 0.44); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; oval(ctx, -r * 0.45, -r * 0.6, r * 0.2, r * 0.11); ctx.fill();
-  if (o.soot) { ctx.fillStyle = `rgba(40,32,48,${(0.7 * o.soot).toFixed(2)})`; disc(ctx, 0, 0, r * 0.94); ctx.fill(); }
+  ctx.lineWidth = lw;
+  ctx.fillStyle = shade(color, -0.2);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * r * 0.92, -r * 0.78); ctx.lineTo(s * r * 0.86, -r * 1.42); ctx.lineTo(s * r * 0.3, -r * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = color; box(-r * 0.92, -r * 0.9, r * 1.84, r * 1.8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = shade(color, 0.32); box(-r * 0.56, r * 0.1, r * 1.12, r * 0.62); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; box(-r * 0.76, -r * 0.76, r * 0.36, r * 0.13); ctx.fill();
+  if (o.soot) { ctx.fillStyle = `rgba(40,32,48,${(0.7 * o.soot).toFixed(2)})`; box(-r * 0.86, -r * 0.84, r * 1.72, r * 1.68); ctx.fill(); }
   // eyes
-  const ex = r * 0.36, ey = -r * 0.2, er = r * 0.29;
+  const ex = r * 0.4, ey = -r * 0.28, er = r * 0.27;
   ctx.lineWidth = lw * 0.75;
   if (o.face === 'ouch') {
     ctx.lineWidth = lw;
@@ -162,26 +165,25 @@ function drawGob(ctx, x, y, r, color, o) {
     ctx.stroke();
   } else if (o.face === 'shut') {
     ctx.lineWidth = lw;
-    ctx.beginPath(); ctx.arc(-ex, ey + er * 0.2, er * 0.7, Math.PI, 0); ctx.stroke();
-    ctx.beginPath(); ctx.arc(ex, ey + er * 0.2, er * 0.7, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-ex - er * 0.8, ey + er * 0.2); ctx.lineTo(-ex + er * 0.8, ey + er * 0.2); ctx.moveTo(ex - er * 0.8, ey + er * 0.2); ctx.lineTo(ex + er * 0.8, ey + er * 0.2); ctx.stroke();
   } else {
-    const px = (o.lx || 0) * er * 0.4, py = (o.ly || 0) * er * 0.4;
+    const px = (o.lx || 0) * er * 0.4, py = (o.ly || 0) * er * 0.4, pr = er * 0.5;
     ctx.fillStyle = '#fff';
-    disc(ctx, -ex, ey, er); ctx.fill(); ctx.stroke();
-    disc(ctx, ex, ey, er); ctx.fill(); ctx.stroke();
+    box(-ex - er, ey - er, er * 2, er * 2); ctx.fill(); ctx.stroke();
+    box(ex - er, ey - er, er * 2, er * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#1a1024';
-    disc(ctx, -ex + px, ey + py, er * 0.5); ctx.fill();
-    disc(ctx, ex + px, ey + py, er * 0.5); ctx.fill();
+    box(-ex + px - pr, ey + py - pr, pr * 2, pr * 2); ctx.fill();
+    box(ex + px - pr, ey + py - pr, pr * 2, pr * 2); ctx.fill();
     ctx.fillStyle = '#fff';
-    disc(ctx, -ex + px - er * 0.18, ey + py - er * 0.2, er * 0.16); ctx.fill();
-    disc(ctx, ex + px - er * 0.18, ey + py - er * 0.2, er * 0.16); ctx.fill();
+    box(-ex + px - pr * 0.7, ey + py - pr * 0.7, pr * 0.6, pr * 0.6); ctx.fill();
+    box(ex + px - pr * 0.7, ey + py - pr * 0.7, pr * 0.6, pr * 0.6); ctx.fill();
   }
-  // mouth and the one buck tooth
-  const m = o.mouth || 0, my = r * 0.36;
+  // mouth: a square hatch that drops open, with one square tooth
+  const m = o.mouth || 0, my = r * 0.36, mw = r * (0.22 + 0.16 * m), mh = r * (0.07 + 0.3 * m);
   ctx.lineWidth = lw * 0.7; ctx.fillStyle = '#5a1a2a';
-  oval(ctx, 0, my + r * 0.12 * m, r * (0.2 + 0.16 * m), r * (0.05 + 0.26 * m)); ctx.fill(); ctx.stroke();
+  box(-mw, my - r * 0.04, mw * 2, mh * 1.4); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#fff';
-  rr(ctx, -r * 0.1, my - r * 0.05 - r * 0.1 * m, r * 0.2, r * 0.21, r * 0.05); ctx.fill(); ctx.stroke();
+  box(-r * 0.1, my - r * 0.04, r * 0.2, r * 0.17); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -1114,7 +1116,7 @@ const SHELL_HTML = `
     </div>
   </div>
   <button class="party-btn primary huge" type="button" data-act="start">START</button>
-  <button class="party-btn ghost small" type="button" data-act="exit">Back to den</button>
+  <button class="party-btn ghost small" type="button" data-act="exit">Back</button>
 </section>
 
 <section class="party-layer party-draw">
@@ -1153,7 +1155,7 @@ const SHELL_HTML = `
   <div class="pod-stage" data-id="pStage"></div>
   <div class="pod-actions" data-id="pActions">
     <button class="party-btn primary" type="button" data-act="again">Play again</button>
-    <button class="party-btn" type="button" data-act="exit">Back to den</button>
+    <button class="party-btn" type="button" data-act="exit">Back</button>
   </div>
 </section>
 
@@ -1162,7 +1164,7 @@ const SHELL_HTML = `
     <div class="party-ribbon">Paused</div>
     <button class="party-btn primary" type="button" data-act="resume">Keep playing</button>
     <button class="party-btn" type="button" data-act="end">End set now</button>
-    <button class="party-btn ghost small" type="button" data-act="exit">Back to den</button>
+    <button class="party-btn ghost small" type="button" data-act="exit">Back</button>
   </div>
 </section>`;
 
