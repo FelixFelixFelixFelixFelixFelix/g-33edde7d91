@@ -5,6 +5,8 @@ import { geo, mat, makeFood, makeKey, makeGolden, makeGrump, textSprite } from '
 
 export const DS = 0.5, S0 = -24, TRACK_W = 6.4;
 
+/* once Chad has rebuilt a city his way, every sign in it reads the new name (see ui.js: setSignSwap) */
+let SWAP = null; export function setSignSwap(fn) { SWAP = fn; } export const swapText = (t) => (SWAP && typeof t === 'string' ? SWAP(t) : t);
 export class Level {
   constructor(index, attempt = 0, def = null) {
     this.index = index; this.attempt = attempt;
@@ -109,7 +111,7 @@ export class Level {
   }
 
   // ------------------------------------------------------------ chunks
-  c_hint(text) { const a = this.s; const sp = textSprite(text, { size: 72 }); sp.scale.multiplyScalar(1.15); this.add('hint', a + 6, 0, { mesh: sp, h: 4.2 }); }
+  c_hint(text) { text = swapText(text); const a = this.s; const sp = textSprite(text, { size: 72 }); sp.scale.multiplyScalar(1.15); this.add('hint', a + 6, 0, { mesh: sp, h: 4.2 }); }
   c_line(fl) { const a = this.extend(18), ln = this.lanes(), u = ln[Math.floor(this.rnd() * 3)]; for (let k = 0; k < 7; k++) this.food(SMALL[fl], a + 2 + k * 2.3, u); }
   c_weave(fl) { const a = this.extend(26), amp = TRACK_W / 2 - 1.1, ph = this.rnd() * 6; for (let k = 0; k < 11; k++) this.food(SMALL[fl], a + 2 + k * 2.2, Math.sin(ph + k * 0.62) * amp); }
   c_big(fl) { const a = this.extend(14); this.food(BIG[fl], a + 4, -1.6); this.food(BIG[fl], a + 8, 1.6); this.food(BIG[fl], a + 12, 0); }
@@ -187,6 +189,15 @@ export class Level {
     for (let k = 0; k < 3; k++) { const ch = new THREE.Mesh(geo.cone, new THREE.MeshBasicMaterial({ color: 0x2ee6a6 })); ch.scale.set(1.1, 1.3, 0.05); ch.rotation.x = -Math.PI / 2; ch.position.set(0, 0.06, -k * 1.5 + 1.5); g.add(ch); }
     return this.add('boost', s, 0, { mesh: g, r: 1.6 });
   }
+  /* the mega pad: five gold and purple arrows, throws you much faster and for longer */
+  megaPad(s) { const g = new THREE.Group();
+    for (let k = 0; k < 5; k++) { const ch = new THREE.Mesh(geo.cone, new THREE.MeshBasicMaterial({ color: k % 2 ? 0xb45cff : 0xffd23f })); ch.scale.set(1.5, 1.5, 0.05); ch.rotation.x = -Math.PI / 2; ch.position.set(0, 0.07, -k * 1.4 + 2.8); g.add(ch); }
+    return this.add('boost', s, 0, { mesh: g, r: 1.6, mega: true }); }
+  /* a sticky goo patch in one lane: roll round it, or it slows you for a moment */
+  gooPad(s, u, w = 2.4) { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x6b3fa0 }), m2 = new THREE.MeshBasicMaterial({ color: 0x9a6ad6 });
+    const a = new THREE.Mesh(geo.box, m); a.scale.set(w, 0.06, 3.2); a.position.y = 0.04; g.add(a);
+    for (const [x, z, k] of [[-0.3, 0.8, 0.3], [0.25, -0.6, 0.22], [0.05, 0.1, 0.16]]) { const b = new THREE.Mesh(geo.box, m2); b.scale.set(w * k, 0.1, w * k); b.position.set(x * w, 0.08, z); g.add(b); }
+    return this.add('goo', s, u, { mesh: g, r: 1.6, gw: w }); }
   c_boost() {
     const a = this.extend(16);
     this.boostPad(a + 4);
@@ -259,7 +270,7 @@ export class Level {
   }
 
   // ------------------------------------------------------------ turns and terrain
-  sign(text, s, u, h = 2.6, color = '#ffd23f') { const sp = textSprite(text, { size: 72, color }); sp.scale.multiplyScalar(1.5); return this.add('decor', s, u, { mesh: sp, h }); }
+  sign(text, s, u, h = 2.6, color = '#ffd23f') { text = swapText(text); const sp = textSprite(text, { size: 72, color }); sp.scale.multiplyScalar(1.5); return this.add('decor', s, u, { mesh: sp, h }); }
   // turn:L  turn:R45  turn:L180r  (side, degrees, "r" forces rails). The track also drops a little through every turn,
   // so a path that crosses itself passes underneath.
   c_turn(arg = 'L', fl = 'plain') {

@@ -5,7 +5,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Game } from './game.js';
 import { tlFrame } from './testlog.js';
-import { railH, CityLevel, TIER_R } from './city-level.js';
+import { railH, railP, railX, CityLevel, TIER_R } from './city-level.js';
 import { TRACK_W } from './level.js';
 import { textSprite } from './models.js';
 import { makeThing, setScared, makeHero, setHeroSize, animateHero, addSwallowed, animateThing, setBallLook } from './city-models.js';
@@ -523,7 +523,7 @@ export class CityGame extends Game {
       r.jumpQ = null; let best = null, bd = 1e9; const reach = 16 + rad * 7 + r.v * 0.35;
       for (const it of L.items) { if (!it.alive || it.eatT > 0) continue; if (it.type !== 'gem' && !(it.type === 'thing' && !it.landmark && canEat(it.r, rad))) continue;
         const ds = it.s - r.s; if (ds < 0.5 || ds > reach) continue; const d = ds + Math.abs(it.x - r.px) * 1.5; if (Math.abs(it.x - r.px) < 7 + rad * 3 && d < bd) { bd = d; best = it; } }
-      if (best) { r.home = { it: best, t: 0, n: (r.homeN || 0) + 1 }; r.homeN = r.home.n; r.boostT = Math.max(r.boostT, 0.5); sfx.boost(); haptic(15); }
+      if (best) { r.home = { it: best, t: 0, n: (r.homeN || 0) + 1 }; r.homeN = r.home.n; r.boostT = Math.max(r.boostT, 0.5); sfx.boost(); haptic(15); } else r.trickQ = r.time; /* nothing to dash at: the tap is a trick */
     }
     const h = r.home; if (!h) return false;
     h.t += dt; const it = h.it;
@@ -571,6 +571,12 @@ export class CityGame extends Game {
       r.chaser = null; this.chaserMesh.removeFromParent(); this.chaserMesh = null; }
   }
   // a letter grade for the run: S needs everything, with no falls
+  /* a trick in the air (or a new grind on a rail): a name, a move of its own, and gems that grow with the chain */
+  doTrick(r, n, y, rail) { const L = this.level, rad = r.r;
+    r.tricks = (r.tricks || 0) + 1; r.gems += Math.min(8, n);
+    if (rail) { r.grindK = n % 5; this.fx.pop(['50-50!', 'NOSE GRIND!', 'TAIL SLIDE!', 'SPIN GRIND!', 'HANDSTAND GRIND!'][r.grindK] + ' +' + Math.min(8, n) + '💎', L.toWorld(r.px, y + rad, r.s, this.tmp), 'trick'); sfx.star(Math.min(2, n - 1)); haptic(20); return; }
+    r.trickK = (n - 1) % 6; r.spinT0 = [0.5, 0.5, 0.5, 0.8, 0.55, 0.7][r.trickK]; r.spinT = r.spinT0;
+    this.fx.pop(['BACKFLIP!', 'FRONT FLIP!', 'BARREL ROLL!', 'HANDSTAND!', 'HELICOPTER!', 'SUPER CHAD!'][r.trickK] + (n > 6 ? ' x' + n : '') + ' +' + Math.min(8, n) + '💎', L.toWorld(r.px, y + rad, r.s, this.tmp), 'trick'); sfx.star(Math.min(2, n - 1)); haptic(20); }
   rankFor(r, stars) { const style = (r.loops || 0) + (r.rails || 0) + (r.escapes || 0) + (r.rockets || 0) + Math.min(3, (r.tricks || 0) + (r.homeN || 0)); return stars >= 3 && !r.falls && r.landmark && style >= 3 ? 'S' : stars >= 3 ? 'A' : stars === 2 ? 'B' : stars === 1 ? 'C' : 'D'; }
   // Riding a loop-de-loop: Chad is carried right round the ring, grabbing what hangs inside it, then rolls on.
   updateLoop(dt, t) {
@@ -657,12 +663,14 @@ export class CityGame extends Game {
       r.jumpQ = null; r.grounded = false; r.gAir = gFor(rad); r.vy = Math.sqrt(2 * r.gAir * (1.8 + rad * 1.5) * (this.pw.jump || 1) * (r.jumpMul || 1) / Math.sqrt(G_ROLL / G_ROLL0)); r.jumpMul = 1; r.squash = 0.45; r.jumps = (r.jumps || 0) + 1; if (!save.jumped) { save.jumped = true; persist(); }
       sfx.jump(); haptic(15); this.fx.burst(L.toWorld(r.px, r.y - rad + 0.1, r.s, this.tmp), 0xffffff, 6, { speed: 3 + rad, size: 0.16 + rad * 0.05, up: 0.4 });
     }
+    if (!r.fly && !r.grounded && r.trickQ != null && r.time - r.trickQ < 0.25 && r.time - (r.trT ?? -9) > 0.4) { r.trickQ = null; r.trT = r.time; r.airTr = (r.airTr || 0) + 1; this.doTrick(r, r.airTr, r.y, false); }
+    if (r.grounded) r.airTr = 0; if (!r.fly && r.spinT > 0) { r.spinT -= dt; r.roll += dt * 26; }
+    if (!!(r.fly || !r.grounded) !== !!this.airCls) { this.airCls = !this.airCls; document.body.classList.toggle('air', this.airCls); }
     if (r.fly) { // the mega jump: one long arc from the ramp down onto the landmark, steering still works
-      const f = r.fly; f.t += dt; const u = Math.min(1, f.t / f.T), y = f.a * (1 - u) + f.b * u + (f.flat ? railH(u, f.H) : f.rail ? railH(u, f.H) + Math.sin((f.hopT || 0) / 0.28 * Math.PI) * rad * 0.9 : f.H * 4 * u * (1 - u)) + rad;
-      if (f.rail) { const sd = r.px >= p.cx ? 1 : -1; if (sd !== f.side && u > 0.12 && u < 0.9) { f.side = sd; f.hopT = 0.28; r.hops = (r.hops || 0) + 1; sfx.jump(); haptic(12); } f.hopT = Math.max(0, (f.hopT || 0) - dt); r.px = lerp(r.px, p.cx + f.side * f.off, Math.min(1, dt * 7)); if (u > 0.1 && u < 0.92) this.fx.burst(L.toWorld(r.px, y - rad, r.s, this.tmp), [0xffd23f, 0xffffff, 0xff9a3c], 2, { speed: 4 + rad, size: 0.1 + rad * 0.04, up: 0.5, life: 0.3 }); if (u >= 1) { r.boostT = Math.max(r.boostT, 1.5); r.rails = (r.rails || 0) + 1; } }
+      const f = r.fly; f.t += dt; const u = Math.min(1, f.t / f.T), y = f.a * (1 - u) + f.b * u + (f.flat ? railH(u, f.H) : f.rail ? railP(f.kind, u, f.H) + Math.sin((f.hopT || 0) / 0.28 * Math.PI) * rad * 0.9 : f.H * 4 * u * (1 - u)) + rad;
+      if (f.rail) { const sd = r.px >= p.cx + railX(f.kind, u, f.W || 0) ? 1 : -1; if (sd !== f.side && u > 0.12 && u < 0.9) { f.side = sd; f.hopT = 0.28; r.hops = (r.hops || 0) + 1; sfx.jump(); haptic(12); } f.hopT = Math.max(0, (f.hopT || 0) - dt); r.px = lerp(r.px, p.cx + railX(f.kind, u, f.W || 0) + f.side * f.off, Math.min(1, dt * 7)); if (u > 0.1 && u < 0.92) this.fx.burst(L.toWorld(r.px, y - rad, r.s, this.tmp), [0xffd23f, 0xffffff, 0xff9a3c], 2, { speed: 4 + rad, size: 0.1 + rad * 0.04, up: 0.5, life: 0.3 }); if (u >= 1) { r.boostT = Math.max(r.boostT, 1.5); r.rails = (r.rails || 0) + 1; } }
       // a tap or swipe in the air is a trick: a spin, a shout and a few gems
-      if (r.jumpQ != null && r.time - r.jumpQ < 0.25 && u < 0.9 && r.time - (f.trT ?? -9) > 0.35) { r.jumpQ = null; f.trT = r.time; f.tr = (f.tr || 0) + 1; r.tricks = (r.tricks || 0) + 1; r.gems += f.tr; r.spinT = 0.4;
-        this.fx.pop(['FLIP!', 'TWIST!', 'CORKSCREW!', 'MEGA SPIN!', 'UNREAL!'][Math.min(4, f.tr - 1)] + ' +' + f.tr + '💎', L.toWorld(r.px, y + rad, r.s, this.tmp), 'trick'); sfx.star(Math.min(2, f.tr - 1)); haptic(20); }
+      if (((r.jumpQ != null && r.time - r.jumpQ < 0.25) || (r.trickQ != null && r.time - r.trickQ < 0.25)) && u < 0.9 && r.time - (f.trT ?? -9) > 0.35) { r.jumpQ = null; r.trickQ = null; f.trT = r.time; f.tr = (f.tr || 0) + 1; this.doTrick(r, f.tr, y, !!f.rail); }
       if (r.spinT > 0) { r.spinT -= dt; r.roll += dt * 26; }
       r.grounded = false; if (Number.isFinite(y)) { r.vy = (y - r.y) / Math.max(dt, 1e-3); r.y = y; }
       if (f.flat) { r.px = clamp(r.px, p.cx - p.w * 0.45, p.cx + p.w * 0.45); if (Math.random() < 0.8) this.fx.burst(L.toWorld(r.px, y - rad, r.s - rad, this.tmp), [0xff9a3c, 0xffd23f, 0xffffff], 2, { speed: 3 + rad, size: 0.16 + rad * 0.06, up: -0.4, life: 0.4 }); } else { const w = p.w * 0.35; f.x0 = f.x0 ?? Math.max(w, Math.abs(r.px - p.cx)); const lim = lerp(f.x0, w, Math.min(1, u * 1.6)); r.px = clamp(r.px, p.cx - lim, p.cx + lim); } // funnels back over the plaza, so the landing is never missed
@@ -751,7 +759,7 @@ export class CityGame extends Game {
         } break;
         case 'rail': if (prevS < it.s && r.s >= it.s && !r.fly) {
           const v = Math.max(r.v, r.base) * 1.45, ls = it.s + it.D, lg = this.groundAt(ls, L.at(ls).cx);
-          r.grounded = false; r.squash = 0.4; r.fly = { t: 0, T: it.D / v, v, a: r.y - rad, b: lg ?? r.y - rad, H: it.H, mid: true, rail: true, off: it.off || 0, side: r.px >= L.at(it.s).cx ? 1 : -1 };
+          r.grounded = false; r.squash = 0.4; r.fly = { t: 0, T: it.D / v, v, a: r.y - rad, b: lg ?? r.y - rad, H: it.H, mid: true, rail: true, kind: it.kind, W: it.W, off: it.off || 0, side: r.px >= L.at(it.s).cx ? 1 : -1 };
           if (it.fork) r.fly.fork = it.fork; this.fx.banner(it.fork ? `RAMP TRANSFER! HOP TO THE ${it.fork.side < 0 ? 'LEFT' : 'RIGHT'} RAIL FOR ${it.fork.name}!` : 'RAIL GRIND!', 'combo'); sfx.boost(); haptic(30); this.fovKick = 1;
         } break;
         case 'pad': { const dxp = it.x - r.px, g0 = it.mesh.userData; if (it.style === 'devil') it.mesh.rotation.y += dt * 7;
@@ -783,7 +791,8 @@ export class CityGame extends Game {
           this.fx.banner('MEGA JUMP!', 'combo'); sfx.boost(); sfx.jump(); haptic(60); this.fx.shake(0.8); this.fovKick = Math.max(this.fovKick || 0, 1);
         } break;
         case 'jump': if (prevS < it.s && r.s >= it.s && r.grounded) { r.gAir = G_ROLL * Math.max(1, rad / 6) * 2.4; r.vy = r.gAir * clamp(0.5 * Math.sqrt(it.boost || 1), 0.5, 0.85) / 2; /* up high, but down again quickly */ r.grounded = false; r.squash = 0.4; sfx.jump(); haptic(15); } break;
-        case 'boost': if (Math.abs(ds) < 1.6 + rad && Math.abs(dx) < p.w / 2 && r.grounded && r.boostT < 1.2) { r.boostT = 2.1; sfx.boost(); haptic(20); this.fx.pop('ZOOM!', this.gob.position, 'trick'); } break;
+        case 'boost': if (Math.abs(ds) < 1.6 + rad && Math.abs(dx) < p.w / 2 && r.grounded && r.boostT < (it.mega ? 2.6 : 1.2)) { r.boostT = it.mega ? 3.8 : 2.1; if (it.mega) { r.v = Math.max(r.v, r.base * 2.1); this.fovKick = Math.max(this.fovKick || 0, 0.8); this.fx.shake(0.4); } sfx.boost(); haptic(it.mega ? 40 : 20); this.fx.pop(it.mega ? 'MEGA ZOOM!' : 'ZOOM!', this.gob.position, 'trick'); } break;
+        case 'goo': if (Math.abs(ds) < 1.6 + rad * 0.5 && Math.abs(dx) < it.gw / 2 + rad * 0.3 && r.grounded && !(r.invuln > 0) && !(r.dashT > 0) && r.time - (r.gooT ?? -9) > 1.5) { r.gooT = r.time; r.v *= 0.5; r.boostT = 0; r.squash = 0.5; sfx.bonk ? sfx.bonk() : sfx.tick(); haptic(30); this.fx.pop('STICKY!', this.gob.position, 'bad'); } break;
         case 'sizegate': if (Math.abs(ds) < rad * 0.9 + 0.6 && r.y - rad < it.y + it.r * 1.4) this.hitGate(it); break;
         case 'gem': if (Math.hypot(dx, Math.max(0, Math.abs(it.y - r.y) - rad * 0.8), ds) < rad + it.r + 0.35 + (r.magnet > 0 || this.pw.magnet ? 3 : 0) + (this.pw.mag || 0)) this.grabGem(it); break;
         case 'box': if (Math.hypot(dx, Math.max(0, Math.abs(it.y - r.y) - rad * 0.8), ds) < rad + it.r) { it.alive = false; it.mesh.visible = false; this.openBox(it); } break;
@@ -810,7 +819,8 @@ export class CityGame extends Game {
     if (r.s >= L.end - 0.5 && this.phase === 'roll') { this.beginFinale(false); return; }
     this.gob.rotation.y = p.th;
     animateHero(this.gob, dt, t, { speed: r.v, lean: r.lean, air: !r.grounded, roll: r.roll, cheer: r.comboT > 0.4 && r.combo > 4 });
-    { const sp = r.spinT > 0 ? r.spinT / 0.4 : 0, k = (r.tricks || 0) % 3; this.gob.rotation.x = sp ? (k === 1 ? 0 : (1 - sp) * Math.PI * 2) : 0; this.gob.rotation.z = sp && k === 1 ? (1 - sp) * Math.PI * 2 : 0; } // a trick is a real flip of Chad and his ball: front flips and barrel rolls
+    { const T0 = r.spinT0 || 0.5, sp = r.spinT > 0 ? 1 - r.spinT / T0 : 0, on = r.spinT > 0, k = r.trickK || 0, full = sp * Math.PI * 2, hold = Math.PI * Math.min(1, sp / 0.25, (1 - sp) / 0.25), gr = r.fly && r.fly.rail ? r.grindK || 0 : 0, G = this.gob.rotation; /* named tricks: each one moves Chad and his ball its own way */
+      G.x = on ? (k === 0 ? -full : k === 1 ? full : k === 3 ? hold : k === 5 ? hold * 0.5 : 0) : gr === 1 ? -0.4 : gr === 2 ? 0.4 : gr === 4 ? Math.PI : 0; G.z = on && k === 2 ? full : gr === 3 ? 0.35 : 0; this.trickYaw = on && k === 4 ? full * 2 : gr === 3 ? (this.trickYaw || 0) + dt * 9 : 0; if (this.trickYaw) G.y += this.trickYaw; }
     this.placeGob(dt);
     if (L.def.chaseText && !r.chaser && !r.copsDone && this.phase === 'roll' && r.time > 2.5) { // the cops chase Chad down the whole freeway, right to the roadblock
       const rad = r.rShown || r.r, R = rad * 2.6 + 2.5; r.copsDone = true; r.chaser = { s: r.s - R - rad - 30 - rad * 5, end: Math.max(r.s + 100, L.finish - 140), R, hits: 0 };

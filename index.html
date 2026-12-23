@@ -61,6 +61,7 @@
       <div class="dock" id="dock2"><button class="round" id="garden-btn"><span>🌱</span><small>Garden</small></button><button class="round" data-open="power"><span>⚡</span><small>Power Up</small></button><button class="round" data-open="modes" id="modes-btn"><span>🎮</span><small>Games</small></button><button class="round" id="free-home"><span>🌍</span><small>Free Roam</small></button><button class="round" id="story-btn"><span>📜</span><small>Story</small></button><button class="round" data-open="cards"><span>📮</span><small>Postcards</small></button></div>
       <div class="dock">
         <button class="round" data-open="balls" id="balls-btn"><span>🔮</span><small>Balls</small><i class="badge" id="balls-badge" style="display:none">!</i></button>
+        <button class="round" data-open="trophies"><span>🏆</span><small>Trophies</small></button>
         <button class="round" data-open="hats"><span>🎩</span><small>Hats</small></button>
         <button class="round" data-open="album"><span>📖</span><small>Glugpedia</small></button>
         <button class="round" data-open="map"><span>🗺️</span><small>Map</small></button>
@@ -86,6 +87,7 @@
     <div id="hud-ruler" class="rulerpill"></div>
     <div id="hud-speed" class="speedo"><b>0</b><small>km/h</small></div>
     <button id="fast-btn" class="fastbtn" aria-label="Hold to go faster">⚡<small>HOLD</small></button>
+    <button id="trick-btn" class="fastbtn" aria-label="Do a trick in the air">🤸<small>TRICK</small></button>
     <button id="jump-btn" class="fastbtn pwbtn pw-jump" aria-label="Hold to charge a super jump, let go to jump">🦘<small>JUMP</small></button>
     <button id="spin-btn" class="fastbtn pwbtn pw-spin" aria-label="Hold to charge a spin dash, let go to dash">🌀<small>SPIN</small></button>
     <div id="hud-attempt" class="attempt"></div>
@@ -161,6 +163,10 @@
     <div class="cc-ribbon">CLANKERS</div>
     <img src="assets/art/clanker-lineup.webp" alt="The eleven Clankers" draggable="false">
     <div class="cc-tap">TAP TO VISIT</div></div>
+  <section id="trophies" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Trophy Room</h2><button class="x" data-close>✕</button></div><p class="sub" id="trophies-sub"></p><div class="grid3" id="trophies-grid"></div></div></section>
+  <section id="trophy-view" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2 id="tv-name">Trophy</h2><button class="x" id="tv-close">✕</button></div><p class="sub" id="tv-sub"></p><canvas id="tv-canvas"></canvas><p class="sub">Drag to spin it round</p></div></section>
+  <section id="records" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Records</h2><button class="x" data-close>✕</button></div><div id="records-list" class="list"></div></div></section>
+  <section id="arcade" class="screen pass"><div class="garden-top"><button class="btn small" id="arcade-back">◂ Back</button><div class="chip"><b id="arcade-name"></b></div></div><div id="arcade-main"></div><div id="arcade-sub"></div><div id="arcade-meter"><i></i></div><div id="arcade-end" hidden><h2 id="arcade-score"></h2><p id="arcade-place"></p><div class="row"><button class="btn primary" id="arcade-again">Play again</button><button class="btn" id="arcade-quit">Done</button></div></div></section>
   <section id="modes" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>More Games</h2><button class="x" data-close>✕</button></div><div id="modes-list" class="list"></div></div></section>
   <section id="gauntlet" class="screen modal clear">
     <div class="sheet result">

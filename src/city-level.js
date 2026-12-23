@@ -2,6 +2,7 @@
 // Builds on Level (track space, turns, drops, the path maths) and swaps snacks for city things.
 import * as THREE from '../vendor/three.module.min.js';
 import { Level, DS, S0 } from './level.js';
+import { swapText } from './level.js';
 import { geo, mat, textSprite, makeKey } from './models.js';
 import { makePet } from './garden.js';
 import { save } from './save.js';
@@ -20,6 +21,13 @@ const sideScale = (T) => Math.max(1, Math.pow(TIER_R[T] / 3.2, 0.75));
 let STRETCH = null;
 const TAU_ = Math.PI * 2;
 // height of a grind rail above the road, from its start (u = 0) to its end (u = 1)
+/* rail shapes: wave (the classic), coaster (big dives), stairs (down a flight of steps), twister (swings side to side as it dives) */
+export function railP(kind, u, H) { const e = (x) => x * x * (3 - 2 * x), a = Math.min(1, u / 0.12), b = Math.min(1, (1 - u) / 0.1);
+  if (kind === 'coaster') return H * 1.5 * e(a) * e(b) * (0.58 + 0.42 * Math.cos(u * Math.PI * 6));
+  if (kind === 'twister') return H * 1.3 * e(a) * e(b) * (0.7 + 0.3 * Math.sin(u * Math.PI * 8));
+  if (kind === 'stairs') { if (u < 0.14) return H * 1.8 * e(u / 0.14); const n = 7, x = (u - 0.14) / 0.86 * n, fl = Math.floor(x), fr = x - fl, dr = Math.min(n, fl + e(Math.max(0, (fr - 0.7) / 0.3))); return H * 1.8 * (1 - dr / n); }
+  return railH(u, H); }
+export function railX(kind, u, W) { return kind === 'twister' ? Math.sin(u * Math.PI * 4) * W * 0.26 * Math.min(1, u / 0.12, (1 - u) / 0.1) : 0; }
 export function railH(u, H) { const a = Math.min(1, u / 0.12), b = Math.min(1, (1 - u) / 0.1), e = (x) => x * x * (3 - 2 * x); return H * e(a) * e(b) * (1 + 0.14 * Math.sin(u * Math.PI * 5)); }
 const zoneLen = (T) => Math.round((36 + 24 * TIER_R[T]) * 1.6 * (STRETCH ? STRETCH[T] ?? 1 : 1));
 const zoneW = (T) => Math.min(200, Math.max(8.5, 4 + 7.4 * TIER_R[T]));
@@ -253,13 +261,16 @@ export class CityLevel extends Level {
       const zs = []; chunks.forEach((c, i) => { if (c.startsWith('zone')) zs.push(i); });
       const pick = d.planet || this.index % 2 ? 'skytower' : 'longbridge';
       if (zs.length >= 3 && !chunks.includes('skytower') && !chunks.includes('longbridge')) chunks.splice(zs[zs.length - 2], 0, pick);
+      if (d.planet && zs.length >= 2 && !chunks.includes('rainbow')) chunks.splice(zs[1], 0, 'rainbow'); /* every space street gets the rainbow runway too */
     }
+    { const nm = d.name || '', sw = swapText(nm.toUpperCase()); if (nm && sw !== nm.toUpperCase() && !d.free && !d.bonus) this.sign('⭐ ' + sw + ' ⭐', 16, 0, 4.2, '#ffd23f'); } /* a rebuilt city wears its new name over the start line */
     for (const c of chunks) {
       const i = c.indexOf(':'), name = i < 0 ? c : c.slice(0, i), arg = i < 0 ? undefined : c.slice(i + 1);
       const fn = this['c_' + name];
       this.marks.push({ s: this.s, name });
-      const keep = this.flatNow; if (['loop', 'rail', 'skyway', 'skytower', 'longbridge', 'spiral', 'skyjump', 'ringride', 'pads', 'rings', 'islands'].includes(name)) this.flatNow = true; // stunt pieces are built level, even on a steep street
-      if (fn) fn.call(this, arg); else console.warn('unknown chunk', name);
+      const keep = this.flatNow; if (['loop', 'rail', 'skyway', 'skytower', 'longbridge', 'rainbow', 'spiral', 'skyjump', 'ringride', 'pads', 'rings', 'islands'].includes(name)) this.flatNow = true; // stunt pieces are built level, even on a steep street
+      const zs0 = this.s; if (fn) fn.call(this, arg); else console.warn('unknown chunk', name);
+      if (name === 'zone' && !d.free && !d.bonus && this.index >= 1 && this.s - zs0 > 40) { const q = this.rnd(); if (q < 0.34) this.megaPad(zs0 + (this.s - zs0) * 0.3); if (q > 0.72) this.gooPad(zs0 + (this.s - zs0) * 0.62, (this.rnd() < 0.5 ? -1 : 1) * this.curW * 0.22, Math.max(2, this.curW * 0.26)); }
       if (name !== 'landmark') this.flatNow = keep;
       this.extend(4);
     }
@@ -548,26 +559,28 @@ export class CityLevel extends Level {
     this.sign('RUN!', a + 2, 0, 3 + sc, '#ff3e6e');
   }
   // A glowing grind rail high over the street: a pad pops Chad up onto it and he slides its whole length, sparks flying.
-  c_rail() {
-    const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), D = Math.round(90 + 46 * sc), H = 4 + 3.4 * sc, a = this.extend(D + 28), s0 = a + 10;
+  c_rail(arg) {
+    const kind = arg || ['wave', 'coaster', 'stairs', 'twister'][(this.index + (this.railN = (this.railN || 0) + 1)) % 4], WW = this.curW, rh = (u) => railP(kind, u, H), rx = (u) => railX(kind, u, WW);
+    const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), D = Math.round((90 + 46 * sc) * (kind === 'wave' ? 1 : 1.35)), H = 4 + 3.4 * sc, a = this.extend(D + 28), s0 = a + 10;
     { const pad = new THREE.Mesh(geo.box, new THREE.MeshBasicMaterial({ color: 0xffd23f })); pad.scale.set(this.curW - 1, 0.05, 1.6); this.add('decor', s0 - 2, 0, { mesh: pad, h: 0.05 }); }
     // two smooth round grind rails: a shiny tube on each side with bright end caps, held up by slim posts on round feet
     const off = this.curW * 0.2, step = 2.2, w = Math.max(0.5, sc * 0.3), mA = new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0x6a4a00 }), mB = new THREE.MeshLambertMaterial({ color: 0xff6fc3, emissive: 0x5a1040 }),
       post = new THREE.MeshLambertMaterial({ color: 0xc8d0e0, emissive: 0x202630 }), foot = new THREE.MeshLambertMaterial({ color: 0x6a7080 });
-    for (let d = 0, i = 0; d < D; d += step, i++) { const h0 = railH(d / D, H), h1 = railH(Math.min(D, d + step) / D, H), dh = h1 - h0, len = Math.hypot(step, dh), ang = Math.atan2(dh, step);
+    for (let d = 0, i = 0; d < D; d += step, i++) { const h0 = rh(d / D), h1 = rh(Math.min(D, d + step) / D), dh = h1 - h0, x0 = rx(d / D), x1 = rx(Math.min(D, d + step) / D), len = Math.hypot(step, dh, x1 - x0), ang = Math.atan2(dh, step), yaw = Math.atan2(x1 - x0, step);
       for (const sd of [-1, 1]) {
-        const g = new THREE.Group(), t = new THREE.Mesh(geo.cyl, sd > 0 ? mA : mB); t.scale.set(w * 0.5, len * 1.02, w * 0.5); t.rotation.x = ang - Math.PI / 2; g.add(t); const j = new THREE.Mesh(CLOUD_GEO, sd > 0 ? mA : mB); j.scale.setScalar(w * 0.5); j.position.set(0, -dh / 2, step / 2); g.add(j);
+        const g = new THREE.Group(); g.rotation.y = yaw; const t = new THREE.Mesh(geo.cyl, sd > 0 ? mA : mB); t.scale.set(w * 0.5, len * 1.02, w * 0.5); t.rotation.x = ang - Math.PI / 2; g.add(t); const j = new THREE.Mesh(CLOUD_GEO, sd > 0 ? mA : mB); j.scale.setScalar(w * 0.5); j.position.set(0, -dh / 2, step / 2); g.add(j);
         if (i % 3 === 0) { const ring = new THREE.Mesh(geo.cyl, post); ring.scale.set(w * 0.56, w * 0.35, w * 0.56); ring.rotation.x = ang - Math.PI / 2; g.add(ring); }
-        this.add('decor', s0 + d + step / 2, sd * off, { mesh: g, h: Math.max(0.1, (h0 + h1) / 2 - w * 0.5) });
-        if (i % 5 === 2 && h0 > 0.8) { const c = new THREE.Mesh(geo.cyl, post); c.scale.set(w * 0.18, h0, w * 0.18); this.add('decor', s0 + d, sd * off, { mesh: c, h: h0 / 2 - w * 0.6 });
-          const f = new THREE.Mesh(geo.cyl, foot); f.scale.set(w * 0.55, 0.12, w * 0.55); this.add('decor', s0 + d, sd * off, { mesh: f, h: 0.06 }); }
+        this.add('decor', s0 + d + step / 2, sd * off + (x0 + x1) / 2, { mesh: g, h: Math.max(0.1, (h0 + h1) / 2 - w * 0.5) });
+        if (i % 5 === 2 && h0 > 0.8) { const c = new THREE.Mesh(geo.cyl, post); c.scale.set(w * 0.18, h0, w * 0.18); this.add('decor', s0 + d, sd * off + x0, { mesh: c, h: h0 / 2 - w * 0.6 });
+          const f = new THREE.Mesh(geo.cyl, foot); f.scale.set(w * 0.55, 0.12, w * 0.55); this.add('decor', s0 + d, sd * off + x0, { mesh: f, h: 0.06 }); }
       } }
-    this.add('rail', s0, 0, { D, H, off });
+    this.add('rail', s0, 0, { D, H, off, kind, W: WW });
+    if (kind === 'stairs') { /* the flight of steps the rail runs down */ const sm = new THREE.MeshLambertMaterial({ color: 0xcfd6e4 }), n = 7; for (let k = 0; k < n; k++) { const u0 = 0.14 + 0.86 * k / n, hh = H * 1.8 * (1 - (k + 1) / n) ; if (hh < 0.3) continue; const st = new THREE.Mesh(geo.box, sm); st.scale.set(off * 1.5, hh, D * 0.86 / n); this.add('decor', s0 + D * (u0 + 0.43 / n), 0, { mesh: st, h: hh / 2 - 0.6 }); } }
     const pool = MIX[Math.max(0, T - 1)];
-    for (let d = 10, k = 0; d < D - 8; d += 7, k++) { const u = d / D, h = railH(u, H);
+    for (let d = 10, k = 0; d < D - 8; d += 7, k++) { const u = d / D, h = rh(u);
       const side = (Math.floor(k / 4) % 2 ? 1 : -1) * off; // the goodies swap rails every few metres, so you hop across to follow them
-      if (k % 4 === 3) this.thing(pool[Math.floor(this.rnd() * pool.length)], s0 + d, -side, h + sc * 0.5, { air: true }); else this.gem(s0 + d, side, h + sc * 0.9, k % 8 === 5); }
-    this.sign('GRIND! ◂ HOP ▸', a + 2, 0, 3 + sc, '#ffd23f');
+      if (k % 4 === 3) this.thing(pool[Math.floor(this.rnd() * pool.length)], s0 + d, -side + rx(u), h + sc * 0.5, { air: true }); else this.gem(s0 + d, side + rx(u), h + sc * 0.9, k % 8 === 5); }
+    this.sign({ wave: 'GRIND! ◂ HOP ▸', coaster: '🎢 COASTER RAIL! 🎢', stairs: '🪜 STAIR RAIL! 🪜', twister: '🌀 TWISTER RAIL! 🌀' }[kind], a + 2, 0, 3 + sc, '#ffd23f');
   }
   // A launch ramp that throws Chad high over the street in one long arc, with a trail of things to grab in the air.
   c_skyjump() {
@@ -822,6 +835,24 @@ export class CityLevel extends Level {
     this.sign('🏙️ SKY TOWER RAMP 🏙️', a + 1, 0, 3 + sc, '#ffd23f'); this.sign('☁️ ABOVE THE SKYSCRAPERS! ☁️', top0 + 6, 0, 3 + sc, '#ffffff'); this.sign('⚠️ GIANT SLIDE! HOLD ON! ⚠️', top0 + Lt - 8, 0, 3 + sc, '#ff3e4e');
   }
   // the long bridge: a dead-straight suspension bridge way up over the water, twice as long as a district, with red towers and stepped cables
+  /* space only: a glowing rainbow runway high above the planet, with star gates, mega pads and a long gem trail */
+  c_rainbow() {
+    const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), W = this.curW, H = Math.round(Math.max(30, W * 1.6 + 18)), L = Math.round(zoneLen(T) * 2.1), a = this.extend(L + 24), sm = (t) => t * t * (3 - 2 * t);
+    this.range(a, a + L + 24, (k, s) => { const t = s - a; this.gnd[k] = -H * (t < 12 ? sm(t / 12) : t > L + 12 ? sm(Math.max(0, L + 24 - t) / 12) : 1); this.rail[k] = true; });
+    this.drop(a, L + 24, -(L + 24) * 0.04);
+    const COLS = [0xff3e5e, 0xff9a3c, 0xffe45c, 0x4fe36a, 0x3cc8ff, 0x5a6cff, 0xb45cff];
+    if (!CityLevel.rainbowMat) { const c = document.createElement('canvas'); c.width = 224; c.height = 32; const x = c.getContext('2d'); COLS.forEach((col, i) => { x.fillStyle = '#' + col.toString(16).padStart(6, '0'); x.fillRect(i * 32, 0, 32, 32); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(i * 32, 0, 32, 3); }); const tx = new THREE.CanvasTexture(c); tx.magFilter = THREE.NearestFilter; tx.colorSpace = THREE.SRGBColorSpace; CityLevel.rainbowMat = new THREE.MeshBasicMaterial({ map: tx }); }
+    for (let s = a + 2; s < a + L + 22; s += 4) { const m = new THREE.Mesh(geo.box, CityLevel.rainbowMat); m.scale.set(W - 0.3, 0.06, 4.04); this.add('decor', s + 2, 0, { mesh: m, h: 0.03 }); }
+    /* square star gates in rainbow order, and blocky stars floating off both sides */
+    const box = (col, sx, sy, sz, s, u, h) => { const o = new THREE.Mesh(geo.box, new THREE.MeshBasicMaterial({ color: col })); o.scale.set(sx, sy, sz); this.add('decor', s, u, { mesh: o, h }); return o; };
+    for (let s = a + 20, i = 0; s < a + L + 6; s += Math.max(26, L / 9), i++) { const col = COLS[i % 7], gh = 7 + sc * 2.5, t = 0.5 + sc * 0.12; for (const sd of [-1, 1]) box(col, t, gh, t, s, sd * (W / 2 + t), gh / 2); box(col, W + t * 4, t, t, s, 0, gh); box(0xffffff, t * 2.2, t * 2.2, t * 0.6, s, 0, gh + t * 1.6).rotation.z = Math.PI / 4; }
+    for (let i = 0; i < 46; i++) { const s = a + 6 + this.rnd() * (L + 10), sd = this.rnd() < 0.5 ? -1 : 1, k = 0.5 + this.rnd() * 1.4 * sc; box(i % 3 ? 0xfff6c0 : COLS[i % 7], k, k, k * 0.4, s, sd * (W / 2 + 4 + this.rnd() * 26), -6 + this.rnd() * 26).rotation.z = Math.PI / 4; }
+    this.megaPad(a + 8); this.boostPad(a + 14 + L * 0.33); this.megaPad(a + 14 + L * 0.66);
+    { const hw = W / 2 - 0.5 - this.gemSize(), n = Math.min(34, Math.max(12, Math.floor(L / Math.max(3, this.gemSize() * 5)))); this.gemTrail(a + 16, L - 8, n, (t) => [Math.sin(t * Math.PI * 6) * hw, 0]); this.gem(a + 16 + (L - 8) / 2, 0, 0, true); }
+    this.zoneScatter(a + 10, L, T);
+    this.sign('🌈 THE RAINBOW RUNWAY 🌈', a + 2, 0, 2.8 + W * 0.08, '#ffffff');
+    (this.sky || (this.sky = [])).push([a, L + 24, H]);
+  }
   c_longbridge() {
     const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), H = Math.round(Math.max(24, this.curW * 1.4 + 14)), L = Math.round(zoneLen(T) * 1.9), a = this.extend(L + 24), sm = (t) => t * t * (3 - 2 * t), W = this.curW;
     this.range(a, a + L + 24, (k, s) => { const t = s - a; this.gnd[k] = -H * (t < 12 ? sm(t / 12) : t > L + 12 ? sm(Math.max(0, L + 24 - t) / 12) : 1); this.rail[k] = true; });

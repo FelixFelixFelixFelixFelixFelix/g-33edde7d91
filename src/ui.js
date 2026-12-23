@@ -3,19 +3,30 @@ import { save, persist, resetSave, totalStars, addGrowth, growthInfo, newEgg, fo
 import { tlStart, tlEnd, tlReport } from './testlog.js';
 import { UNLOCK_ALL, BALLS, FLAVORS, FORMS, FORM_ORDER, HATS, DAILY, WORLDS, LEVELS, SECRETS, COMIC, EVOLVE_XP, getLevel, cityStory, levelStory, cityOutro, citiesCleared, TOUR, FIRST_CITIES, setFirstCity, homeEnd, totalLevels, migrateTourOnly, migrateLaFive, migrateVegas, signStory, gluggletStory, migratePlaces, ACTIVE, CHAPTERS, placeName, placeLevels, placeOpen, placeDone, placesDone, picksLeft, chapterOf, chapterOpen, chapterDone, levelOpen, nextLevel, rocketStory, chadifyStory } from './data.js';
 if (save.firstCity) setFirstCity(save.firstCity); migrateTourOnly(save); migrateLaFive(save); migratePlaces(save); migrateVegas(save); persist();
-setSignWord(save.chadwood ? 'CHADWOOD' : 'HOLLYWOOD');
+/* the hill sign reads CHADWOOD from the moment Los Angeles is finished, whether or not the cut scene was watched */
+const syncSign = () => setSignWord(save.chadwood || citiesCleared(save.level).includes('Los Angeles') ? 'CHADWOOD' : 'HOLLYWOOD'); syncSign();
 if (save.gardenOpen === undefined && save.garden && save.garden.pets && save.garden.pets.length > 1) save.gardenOpen = true; // players who already raised Gluglets keep their garden
 if (UNLOCK_ALL && !save.gardenOpen) save.gardenOpen = true; // test switch: the Clanker Garden is open from the start too
 const gardenLock = () => { const b = document.getElementById('garden-btn'); if (b) b.style.display = save.gardenOpen ? '' : 'none'; }; gardenLock();
 import { initAudio, applySettings, sfx, haptic, playSong } from './audio.js';
 import { setupRecorder } from './recorder.js';
-import { setSignWord } from './city-models.js';
+import { setSignWord, makeThing } from './city-models.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { Arcade, ARCADE, records, addRecord } from './arcade.js';
+import { setSignSwap } from './level.js';
 import { THINGS, THING_IDS, sizeLabel } from './things.js';
 import { Hub, PLANETS } from './hub.js';
 import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt, SEEDS, buySeed, plantSeed, pluck, plotLeft, loadClanker } from './garden.js';
 setTimeout(() => loadClanker(), 2500); /* the robot cats load early, so the Garden's opening story shows them and not the old stand-in */
 import { storyPicture, storyMovie } from './story-art.js';
 import { hooks, onResult as hookResult, missionLabel, rankNeed, rankName, streakBonus, waiting, claimChest, spin, buyFreeze, SPIN, WORD, FREEZE_COST, FREEZE_MAX, event, claimEvent, bestSize, TRACK } from './hooks.js';
+/* what the signs say once Chad has cleared a city and rebuilt it his way */
+const CHAD_WORDS = { 'Los Angeles': [['HOLLYWOOD', 'CHADWOOD'], ['SANTA MONICA', 'CHADA MONICA'], ['VENICE', 'CHADICE'], ['SUNSET', 'CHADSET'], ['MULHOLLAND', 'CHADHOLLAND'], ['LOS ANGELES', 'LOS CHADGELES'], ['DOWNTOWN', 'CHADTOWN'], ['THE 101', 'THE CHAD 101'], ['THE 110', 'THE CHAD 110'], ['THE 10', 'THE CHAD 10']],
+  'Las Vegas': [['LAS VEGAS', 'CHAD VEGAS'], ['THE STRIP', 'THE CHAD STRIP']], London: [['LONDON', 'CHADDON'], ['BIG BEN', 'BIG CHAD']], Tokyo: [['TOKYO', 'CHADKYO'], ['SHIBUYA', 'CHADBUYA'], ['FUJI', 'CHADJI']], Berlin: [['BERLIN', 'CHADLIN']], Paris: [['PARIS', 'CHADIS']], 'New York': [['NEW YORK', 'NEW CHAD'], ['BROADWAY', 'CHADWAY']],
+  Miami: [['MIAMI', 'CHADAMI']], Honolulu: [['HONOLULU', 'CHADOLULU'], ['WAIKIKI', 'CHADKIKI']], Moscow: [['MOSCOW', 'CHADCOW']], Beijing: [['BEIJING', 'CHADJING']], 'Mexico City': [['MEXICO', 'CHADXICO']], 'San Francisco': [['SAN FRANCISCO', 'CHAD FRANCISCO'], ['GOLDEN GATE', 'GOLDEN CHAD']] };
+const title = (w) => w.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).replace(/\bChad/g, 'Chad');
+function signSwap(t) { const done = citiesCleared(save.level); if (save.chadwood && !done.includes('Los Angeles')) done.push('Los Angeles'); for (const c of done) for (const [a, b] of CHAD_WORDS[c] || []) { if (t.toUpperCase().indexOf(a) < 0) continue; t = t.replace(new RegExp(a.replace(/ /g, '\\s+'), 'gi'), (m) => (m === m.toUpperCase() ? b : title(b))); } return t; }
+setSignSwap(signSwap);
 const found = () => THING_IDS.filter((id) => (save.gulpedia || {})[id]).length;
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +155,7 @@ export function initUI(game) {
   $('comic-skip').addEventListener('click', endComic);
 
   // ------------------------------------------------------------ home
-  function goHome() { gardenLock();
+  function goHome() { gardenLock(); syncSign();
     game.paused = false;
     enterHub();
     show('home'); drawHome();
@@ -536,7 +547,7 @@ export function initUI(game) {
   // ------------------------------------------------------------ panels
   function openPanel(id) {
     if (id === 'power') drawPower(); else if (id === 'balls') drawBalls(); else if (id === 'hats') drawHats(); else if (id === 'album') drawAlbum(); else if (id === 'map') drawMap();
-    else if (id === 'secrets') drawSecrets(); else if (id === 'daily') drawDaily(); else if (id === 'settings') drawSettings(); else if (id === 'modes') drawModes(); else if (id === 'cards') drawCards();
+    else if (id === 'secrets') drawSecrets(); else if (id === 'daily') drawDaily(); else if (id === 'settings') drawSettings(); else if (id === 'modes') drawModes(); else if (id === 'trophies') drawTrophies(); else if (id === 'records') drawRecords(); else if (id === 'cards') drawCards();
     show('home', id);
   }
   function closePanel() { enterHub(); show('home'); drawHome(); }
@@ -828,6 +839,43 @@ export function initUI(game) {
     openPanel('settings');
   });
 
+  // ------------------------------------------------------------ trophy room: every landmark Chad has glugged, to look at in 3D
+  const trophyList = () => { const seen = new Set(), out = []; for (const c of TOUR) { if (!c.landmark || !THINGS[c.landmark] || seen.has(c.landmark)) continue; seen.add(c.landmark); out.push(c); } return out; };
+  function drawTrophies() { const grid = $('trophies-grid'); grid.innerHTML = ''; const list = trophyList(), got = list.filter((c) => (save.gulpedia || {})[c.landmark]);
+    $('trophies-sub').textContent = `${got.length} of ${list.length} landmarks glugged · tap one to look at it`;
+    for (const c of list) { const have = !!(save.gulpedia || {})[c.landmark], d = THINGS[c.landmark], b = document.createElement('button'); b.className = 'trophy' + (have ? '' : ' locked');
+      b.innerHTML = have ? `<span class="big">${d.icon || '🏆'}</span><b>${signSwap(c.sight || d.name)}</b><small>${signSwap(c.city)}</small>` : '<span class="big">❓</span><b>???</b><small>not glugged yet</small>';
+      b.addEventListener('click', () => { if (!have) { toast('Glug this landmark to win its trophy'); return; } sfx.tick(); viewTrophy(c); }); grid.appendChild(b); } }
+  let tv = null;
+  function viewTrophy(c) { show('home', 'trophy-view'); $('tv-name').textContent = signSwap(c.sight || THINGS[c.landmark].name); $('tv-sub').textContent = `${signSwap(c.city)} · ${c.country || ''} · glugged ${(save.gulpedia || {})[c.landmark] === true ? '' : ''}by Chad`;
+    const cv = $('tv-canvas'), W = cv.clientWidth || 300, H = cv.clientHeight || 300;
+    if (!tv) { const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a8fb0, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); sc.add(sun);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 2.6), new THREE.MeshLambertMaterial({ color: 0xffd23f })); plinth.position.y = -0.15; const base = new THREE.Mesh(new THREE.BoxGeometry(3, 0.3, 3), new THREE.MeshLambertMaterial({ color: 0x2b1f45 })); base.position.y = -0.45; const turn = new THREE.Group(); turn.add(plinth, base); sc.add(turn);
+      tv = { r, sc, cam, turn, spin: 0.6, drag: null, raf: 0, m: null };
+      cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); tv.drag = e.clientX; }); cv.addEventListener('pointermove', (e) => { if (tv.drag == null) return; tv.turn.rotation.y += (e.clientX - tv.drag) * 0.012; tv.drag = e.clientX; }); const up = () => { tv.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
+    tv.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); tv.r.setSize(W, H, false); tv.cam.aspect = W / H; tv.cam.updateProjectionMatrix(); { const dz = 5.6 / Math.min(1, W / H) * 0.95; tv.cam.position.set(0, 1.5 + dz * 0.12, dz); tv.cam.lookAt(0, 0.85, 0); } syncSign();
+    if (tv.m) tv.m.removeFromParent(); const m = tv.m = makeThing(c.landmark); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = 2.3 / Math.max(sz.x, sz.y, sz.z, 0.01); m.scale.multiplyScalar(k); const b2 = new THREE.Box3().setFromObject(m), ct = b2.getCenter(new THREE.Vector3()); m.position.x -= ct.x; m.position.z -= ct.z; m.position.y -= b2.min.y; tv.turn.add(m); tv.turn.rotation.y = 0.6;
+    cancelAnimationFrame(tv.raf); let last = performance.now(); const loop = (now) => { if (!$('trophy-view').classList.contains('on')) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; if (tv.drag == null) tv.turn.rotation.y += dt * tv.spin; tv.r.render(tv.sc, tv.cam); tv.raf = requestAnimationFrame(loop); }; tv.raf = requestAnimationFrame(loop); }
+  $('tv-close').addEventListener('click', () => openPanel('trophies'));
+
+  // ------------------------------------------------------------ records: your top ten on this phone, per game and per stage
+  function drawRecords() { const list = $('records-list'); list.innerHTML = '';
+    const sec = (icon, name, rows) => { const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = `<span class="big">${icon}</span><div class="grow"><b>${name}</b>${rows.length ? rows.map((r, i) => `<div class="rec"><i>${i + 1}.</i><b>${r[0]}</b><small>${r[1] || ''}</small></div>`).join('') : '<small>No runs yet. Go set one!</small>'}</div>`; list.appendChild(d); };
+    { const d = document.createElement('div'); d.className = 'item mode'; d.innerHTML = '<span class="big">🌍</span><div class="grow"><b>World top 10</b><small class="world">These are your own best runs on this phone. The world board for every stage opens when Gluggable Chad goes online.</small></div>'; list.appendChild(d); }
+    for (const a of ARCADE) sec(a.icon, a.name, records(a.id).map((r) => [r.v + a.unit, r.d]));
+    const bt = save.bestT || {}, fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.round(t * 10) % 10)}`;
+    sec('⏱️', 'Fastest stage times', Object.keys(bt).map(Number).sort((a, b) => a - b).slice(0, 40).map((i) => [`${fmt(bt[i])}`, signSwap((getLevel(i).name || 'Stage ' + (i + 1)))])); }
+
+  // ------------------------------------------------------------ the arcade: Long Jump, Sumo Smash, Chadball
+  let arcade = null;
+  function openArcade(kind) { const def = ARCADE.find((a) => a.id === kind); document.body.classList.remove('hub'); hubCard(null); $('arcade-end').hidden = true; $('arcade-name').textContent = def.icon + ' ' + def.name; let clearT = 0;
+    arcade = new Arcade(kind, { onHud: ({ main, sub, meter }) => { if (main) { $('arcade-main').textContent = main; clearTimeout(clearT); clearT = setTimeout(() => { $('arcade-main').textContent = ''; }, 1500); } $('arcade-sub').textContent = sub || ''; const mt = $('arcade-meter'); mt.classList.toggle('on', meter >= 0); if (meter >= 0) mt.firstElementChild.style.bottom = `calc(${Math.round(meter * 100)}% - ${Math.round(meter * 16)}px)`; },
+      onEnd: (r) => { if (r.again) { if (!$('arcade-end').hidden) openArcade(kind); return; } $('arcade-meter').classList.remove('on'); $('arcade-sub').textContent = ''; $('arcade-score').textContent = r.text; const tok = r.place === 1 && records(kind).length > 1 ? 2 : 0, coins = Math.max(5, Math.round(kind === 'longjump' ? r.score / 4 : r.score / 20)); save.coins += coins; save.tokens = (save.tokens || 0) + tok; persist();
+        $('arcade-place').textContent = (r.place ? `#${r.place} on your top ten` : 'Not in your top ten this time') + ` · +${coins} 🪙` + (tok ? ` · +${tok} 🎟️` : ''); $('arcade-end').hidden = false; sfx.win && r.place === 1 ? sfx.win() : sfx.tick(); } });
+    game.paused = false; game.startCustom(arcade); show('arcade'); }
+  $('arcade-back').addEventListener('click', () => { arcade = null; goHome(); }); $('arcade-quit').addEventListener('click', () => { arcade = null; goHome(); }); $('arcade-again').addEventListener('click', () => { if (arcade) openArcade(arcade.kind); });
+  { const tb = $('trick-btn'); tb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (game.run) game.run.trickQ = game.run.time; }); }
+
   // ------------------------------------------------------------ more games: party, fort gauntlet, snap
   let snapLevel = -1;
   function drawModes() {
@@ -837,6 +885,8 @@ export function initUI(game) {
     const row = (icon, name, text, body, locked) => { const d = document.createElement('div'); d.className = `item mode${locked ? ' locked' : ''}`; d.innerHTML = `<span class="big">${icon}</span><div class="grow"><b>${name}</b><small>${text}</small>${body}</div>`; list.appendChild(d); return d; };
     const fr = row('🌍', 'Free Roam', 'No stars, no rush. Roll anywhere and try to glug the whole world.', '<button class="btn primary small">Play</button>', false);
     fr.querySelector('button').addEventListener('click', playFree);
+    for (const a of ARCADE) { const best = (records(a.id)[0] || {}).v, d = row(a.icon, a.name, a.text + (best ? ` Your best: ${best}${a.unit}.` : ''), '<button class="btn primary small">Play</button>', false); d.querySelector('button').addEventListener('click', () => { sfx.tick(); openArcade(a.id); }); }
+    { const d = row('🏆', 'Records', 'Your top ten in every game, and your fastest time on every stage.', '<button class="btn small">Open</button>', false); d.querySelector('button').addEventListener('click', () => openPanel('records')); }
     const p = row('🎉', 'Party', '2 to 4 players on one phone. Six silly games.', '<button class="btn primary small" id="mode-party">Play</button>', false);
     p.querySelector('button').addEventListener('click', () => { if (!mods.party) { toast('Party is still loading'); return; } game.paused = true; show(); mods.party.open(); });
   }
