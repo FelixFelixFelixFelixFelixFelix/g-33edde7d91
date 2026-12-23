@@ -177,8 +177,8 @@ function build(a) {
       if (a.garden) { gm.material.color.set(0x7ed957); for (let i = 0; i < 7; i++) { const t = makeDecor(i % 2 ? 'sakura' : 'pine', rnd); trash.push(t); stand(scene, t, 6 + rnd() * 4, (i - 3) * 6, -16 - (i % 3) * 4, rnd() * 6); } }
       else { skyline(scene, ['skyscraper', 'block', 'skyscraper'], 10, -36, 76, 10, 26, trash); road(scene, roadCols); }
       if (a.step === 'proud') { chad(scene, 1.6, 0, 0, Math.PI + 0.2, { speed: 0, cheer: true }); aim(0, 3, 10, 0, 1.6, 0); scene.userData.pets = []; break; }
-      if (a.step === 'sprout') { const m = makePet({ hue: 0, zoom: 0, hop: 0, chomp: 0, heart: 0 }); m.scale.setScalar(0.28); m.position.set(0.9, 1.6, 1.2); scene.add(m); scene.userData.pets = [m]; chad(scene, 1.3, -0.6, -0.4, Math.PI + 0.3, { speed: 0 }); aim(0.3, 2.2, 6.5, 0.3, 1.4, 0); break; }
-      const pets = (a.garden ? [0, 1, 2] : [0]).map((h, i) => { const m = makePet({ hue: h, zoom: 2, hop: 4, chomp: 2, heart: 3 }); m.scale.setScalar(a.garden ? 0.5 : 0.6); m.position.set(a.garden ? (i - 1) * 1.15 + 1.3 : 1.7, 0, a.garden ? 1.6 - Math.abs(i - 1) * 0.5 : 0.8); m.rotation.y = -0.3; scene.add(m); return m; });
+      if (a.step === 'sprout') { const m = makePet({ cat: 0, hue: 0, zoom: 0, hop: 0, chomp: 0, heart: 0 }); m.scale.setScalar(0.28); m.position.set(0.9, 1.6, 1.2); scene.add(m); scene.userData.pets = [m]; chad(scene, 1.3, -0.6, -0.4, Math.PI + 0.3, { speed: 0 }); aim(0.3, 2.2, 6.5, 0.3, 1.4, 0); break; }
+      const pets = (a.garden ? [0, 1, 2] : [0]).map((h, i) => { const m = makePet({ cat: [0, 1, 10][h], hue: h, zoom: 2, hop: 4, chomp: 2, heart: 3 }); /* Loaf, Bean and the dragon: the robot cats, not the old bunny */ m.scale.setScalar(a.garden ? 0.5 : 0.6); m.position.set(a.garden ? (i - 1) * 1.15 + 1.3 : 1.7, 0, a.garden ? 1.6 - Math.abs(i - 1) * 0.5 : 0.8); m.rotation.y = -0.3; scene.add(m); return m; });
       scene.userData.pets = pets;
       chad(scene, 1.1, -2.3, -0.8, Math.PI + 0.4, { speed: 0, cheer: !!a.garden }); aim(0.4, 2.4, 9, 0, 1.4, 0); break; }
     case 'chadwood': { // the cut scene: Chad glugs five letters off the hill sign and drops his own name in their place

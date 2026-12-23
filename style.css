@@ -467,3 +467,13 @@ body.hub #home .pet-hint { display: block !important; pointer-events: none; marg
 .cc-bit.gear { color: #aab0ba; text-shadow: 0 3px 0 #7c8494; animation: ccSpin 6s linear infinite; } .cc-bit.star { color: #fff8d8; text-shadow: 0 0 10px #ffe9a0; font-size: clamp(18px, 5vw, 36px); animation-duration: 1.4s; }
 @keyframes ccBob { 50% { transform: translateY(-6%); } } @keyframes ccSpin { to { transform: rotate(360deg); } }
 @keyframes ccIn { from { opacity: 0; } } @keyframes ccUp { from { transform: translateY(18%) scale(.9); opacity: 0; } }
+
+/* the two charge powers sit on the right, mirror of the HOLD button: hold to wind up, let go to fire */
+.pwbtn { left: auto; right: 16px; width: 72px; height: 72px; font-size: 28px; } .pwbtn.pw-spin { bottom: calc(108px + env(safe-area-inset-bottom)); }
+.pwbtn.on { animation: pwcharge .9s linear forwards; } .pwbtn.locked { display: none; }
+@keyframes pwcharge { from { box-shadow: 0 0 0 0 rgba(255, 210, 63, .9); } to { box-shadow: 0 0 0 16px rgba(255, 62, 110, .95); transform: scale(1.08); } }
+
+/* the Garden: what Chad can do where he stands */
+.ctx-row { display: flex; gap: 8px; align-items: center; min-height: 44px; } .ctx-hint { flex: 1; text-align: center; font-size: 13px; opacity: .8; }
+.garden-top { gap: 8px; } .garden-top .chip:first-of-type { margin-left: auto; }
+#garden-panel { overflow: hidden; } #garden-panel .btn { min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; font-size: 17px; } #garden-panel .pet-head { gap: 8px; flex-wrap: wrap; }

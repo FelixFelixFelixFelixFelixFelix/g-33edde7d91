@@ -85,6 +85,11 @@ export class CityGame extends Game {
     c.addEventListener('pointerup', (e) => { const r = this.run; if (t0 && !t0.done && r && (r.fly || !r.grounded) && performance.now() - t0.t < 260 && Math.hypot(e.clientX - t0.x, e.clientY - t0.y) < 24) r.jumpQ = r.time; t0 = null; }); // in the air a quick tap is a trick; on the ground no tap-to-jump: quick touches while steering made the orb hop by accident
     window.addEventListener('keydown', (e) => { if (!e.repeat && e.code === 'Space') this.jump(); });
   }
+  /* the two charge powers: hold a button to wind up, let go to fire. 'jump' = a super jump, 'spin' = Chad's ball spins on the spot and then rockets forward */
+  chargeStart(kind) { const r = this.run; if (this.mode !== 'run' || this.phase !== 'roll' || !r || r.finished || r.fly) return false; r.charge = { kind, t: 0, said: 0 }; haptic(10); return true; }
+  chargeEnd(kind) { const r = this.run, c = r && r.charge; if (!c || c.kind !== kind) return; r.charge = null; const k = clamp(c.t / 0.9, 0, 1); if (this.mode !== 'run' || this.phase !== 'roll' || r.finished) return;
+    if (kind === 'jump') { r.jumpMul = 1 + 1.9 * k; r.jumpQ = r.time; if (k > 0.5) { this.fx.banner(k >= 1 ? '🦘 SUPER JUMP!' : '🦘 BIG JUMP!', 'combo'); this.fovKick = Math.max(this.fovKick || 0, 0.6 * k); } r.superJumps = (r.superJumps || 0) + (k > 0.5 ? 1 : 0); }
+    else if (k > 0.15) { r.dashT = 0.55 + 1.1 * k; r.boostT = Math.max(r.boostT, r.dashT); r.invuln = Math.max(r.invuln, r.dashT); r.v = Math.max(r.v, r.base * (1.4 + 0.7 * k)); r.dashes = (r.dashes || 0) + 1; this.fx.banner(k >= 1 ? '🌀 MEGA SPIN DASH!' : '🌀 SPIN DASH!', 'combo'); sfx.boost(); haptic(40); this.fx.shake(0.3 + 0.4 * k); this.fovKick = Math.max(this.fovKick || 0, 0.5 + 0.5 * k); } }
   jump() { if (this.mode === 'run' && (this.phase === 'roll' || this.phase === 'roam') && this.run && !this.run.finished) this.run.jumpQ = this.run.time; }
   showStage() {
     this.mode = 'stage'; this.phase = 'idle'; this.resize();
@@ -611,7 +616,12 @@ export class CityGame extends Game {
     const ahead = L.at(r.s + 2), slope = clamp(-(ahead.b - p0.b) / 2, -0.2, 0.5);
     if (slope > 0.2 && r.s - r.hillS > 60) { r.hillS = r.s; this.say('hill'); }
     const fast = this.fast || (this.keys && (this.keys.ShiftLeft || this.keys.ShiftRight)); // the player's own go-faster button
-    const target = r.base * (r.boostT > 0 ? 1.55 : 1) * (fast ? 1.75 : 1) * (1 + Math.max(0, slope) * 0.9) * (r.finished ? 0.75 : 1);
+    r.dashT = Math.max(0, (r.dashT || 0) - dt);
+    if (r.charge) { const c = r.charge; c.t += dt; const n = Math.min(3, Math.floor(c.t / 0.3)); if (n > c.said) { c.said = n; sfx.tick && sfx.tick(); haptic(8 + n * 6); } r.squash = Math.max(r.squash, 0.2 + 0.3 * Math.min(1, c.t / 0.9));
+      if ((c.fxT = (c.fxT || 0) - dt) <= 0) { c.fxT = 0.07; this.fx.burst(L.toWorld(r.px, r.y - r.rShown + 0.15, r.s - (c.kind === 'spin' ? r.rShown : 0), this.tmp), c.kind === 'spin' ? [0x5ff6ff, 0xffffff] : [0xffd23f, 0xffffff], c.kind === 'spin' ? 4 : 2, { speed: 2 + r.rShown * (c.kind === 'spin' ? 3 : 1), size: 0.14 + r.rShown * 0.05, up: c.kind === 'spin' ? 0.25 : 0.9, life: 0.35 }); }
+      if (c.t > 2.2) this.chargeEnd(c.kind); /* held long enough: it fires by itself */ }
+    const winding = r.charge && r.charge.kind === 'spin';
+    const target = r.base * (r.boostT > 0 ? 1.55 : 1) * (fast ? 1.75 : 1) * (1 + Math.max(0, slope) * 0.9) * (r.finished ? 0.75 : 1) * (winding ? 0.3 : 1) * (r.dashT > 0 ? 1.5 : 1);
     r.v = r.fly ? r.fly.v : lerp(r.v, target, 1 - Math.exp(-dt * (r.v < 0 ? 5 : fast ? 7 : 3.4))); // HOLD kicks in fast
     r.s += r.v * dt;
     // never stuck: barely moved for over a second (pinned against big things)? wiggle free and roll on through
@@ -644,7 +654,7 @@ export class CityGame extends Game {
     if (!save.jumped && !r.tipShown && r.time > 3) { r.tipShown = true; this.fx.banner(matchMedia('(pointer: coarse)').matches ? 'SWIPE UP TO JUMP!' : 'SPACE TO JUMP!', 'combo'); }
     // a jump pressed just before landing still counts; a bigger orb jumps higher (about its own height and a bit)
     if (r.jumpQ != null && r.time - r.jumpQ < 0.18 && r.grounded) {
-      r.jumpQ = null; r.grounded = false; r.gAir = gFor(rad); r.vy = Math.sqrt(2 * r.gAir * (1.8 + rad * 1.5) * (this.pw.jump || 1) / Math.sqrt(G_ROLL / G_ROLL0)); r.squash = 0.45; r.jumps = (r.jumps || 0) + 1; if (!save.jumped) { save.jumped = true; persist(); }
+      r.jumpQ = null; r.grounded = false; r.gAir = gFor(rad); r.vy = Math.sqrt(2 * r.gAir * (1.8 + rad * 1.5) * (this.pw.jump || 1) * (r.jumpMul || 1) / Math.sqrt(G_ROLL / G_ROLL0)); r.jumpMul = 1; r.squash = 0.45; r.jumps = (r.jumps || 0) + 1; if (!save.jumped) { save.jumped = true; persist(); }
       sfx.jump(); haptic(15); this.fx.burst(L.toWorld(r.px, r.y - rad + 0.1, r.s, this.tmp), 0xffffff, 6, { speed: 3 + rad, size: 0.16 + rad * 0.05, up: 0.4 });
     }
     if (r.fly) { // the mega jump: one long arc from the ramp down onto the landmark, steering still works

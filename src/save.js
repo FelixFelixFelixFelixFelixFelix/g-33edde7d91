@@ -3,7 +3,7 @@ import { EVOLVE_XP, FORMS, STAGE2, STAGE3, DAILY, SECRETS, BALLS, citiesCleared 
 
 const KEY = 'gulpopolis.save.v1';
 const fresh = () => ({
-  coins: 0, keys: 0, level: 0, stars: {}, splats: 0, runs: 0,
+  coins: 0, tokens: 0, keys: 0, level: 0, stars: {}, splats: 0, runs: 0,
   form: 'gobling', xp: 0, diet: { plain: 0, spicy: 0, sweet: 0, frosty: 0 },
   album: ['gobling'], hats: ['none'], hat: 'none', balls: ['glass'], ball: 'glass', secrets: [], pets: 0, generation: 1,
   daily: { last: '', streak: 0 }, seenComic: false,

@@ -71,6 +71,13 @@ export const BALLS = [
   { id: 'sand',    name: 'Sand Ball',      color: 0xe0b060, perk: 'Squashes blockers on the first bump', power: { squash: true }, city: 'Cairo' },
   { id: 'lucky',   name: 'Lucky Ball',     color: 0x7dffb0, perk: '15% more coins, starts 8% bigger', power: { coins: 1.15, start: 1.08 }, gifts: 3 },
   { id: 'star',    name: 'Star Ball',      color: 0xfff27a, perk: 'Faster, and grows faster', power: { speed: 1.06, grow: 1.1 }, gifts: 10 },
+  /* token balls are bought with tokens (earned with B, A and S ranks and Clanker race wins); cup balls are prizes for winning Clanker race cups */
+  { id: 'bubble',  name: 'Bubblegum Ball', color: 0xff7ad1, perk: 'Starts 20% bigger',        power: { start: 1.2 }, tokens: 8 },
+  { id: 'comet',   name: 'Comet Ball',     color: 0x6fe8ff, perk: '12% faster, jumps 15% higher', power: { speed: 1.12, jump: 1.15 }, tokens: 14 },
+  { id: 'midas',   name: 'Midas Ball',     color: 0xffc21a, perk: '50% more coins',           power: { coins: 1.5 }, tokens: 22 },
+  { id: 'galaxy',  name: 'Galaxy Ball',    color: 0x8a4dff, perk: 'Pulls gems in, faster, grows faster', power: { magnet: true, speed: 1.1, grow: 1.1 }, tokens: 32 },
+  { id: 'clanker', name: 'Clanker Ball',   color: 0xb8c2d4, perk: 'Pulls gems in, 15% more coins', power: { magnet: true, coins: 1.15 }, cup: 1 },
+  { id: 'trophy',  name: 'Trophy Ball',    color: 0xffe9a0, perk: 'Faster, bigger, more coins', power: { speed: 1.1, start: 1.12, coins: 1.2 }, cup: 3 },
   { id: 'cosmic',  name: 'Cosmic Ball',    color: 0x5a6cff, perk: 'Faster, bigger, higher',  power: { speed: 1.06, start: 1.1, jump: 1.15, grow: 1.08 }, city: 'The Universe' },
 ];
 
@@ -777,9 +784,10 @@ export const COMIC = [
   { img: 'comic_2', cap: 'Then one night he looked up and thought: "I want to glug the WHOLE WORLD."' },
   { img: 'comic_3', cap: 'Then he found a MAGIC ball. Where? Who knows. He’s Chad. He started small: a candy, a duck, a cat.' },
   { img: 'comic_4', cap: 'Every glug made the ball bigger. And the bigger it got, the bigger the things it could glug: cats, cars, houses...' },
-  { emoji: '🌴', title: 'First stop: Los Angeles', cap: 'Roll down the streets and glug everything smaller than you. Grow big enough and you can swallow the famous landmark at the end!', sky: 'linear-gradient(#2a8cff, #7fd4ff)' },
-  { emoji: '🌎', title: 'Then the next city... and the next', cap: 'Las Vegas, London, Tokyo, Hawaii... every city Chad clears, he swallows whole. One city at a time, all the way around the world.', sky: 'linear-gradient(#1a7a3a, #8fe03a)' },
-  { emoji: '🚀', title: '...and then, SPACE', cap: 'When the whole Earth is glugged, a rocket takes Chad up to Mars, the planets, the galaxy... and THE UNIVERSE.', sky: 'linear-gradient(#0b0b2e, #5a3aa0)', art: { k: 'rocket', step: 0 } },
+  { emoji: '🌴', title: 'First stop: Los Angeles', cap: 'Roll down the streets and glug everything smaller than you. Hold ⚡ to go faster, charge 🦘 for a super jump and 🌀 for a spin dash. Grow big enough and you can swallow the famous landmark at the end!', sky: 'linear-gradient(#2a8cff, #7fd4ff)' },
+  { emoji: '🌎', title: 'Then pick your next place', cap: 'Spin the globe and choose where to roll next: Las Vegas, London, Tokyo, Hawaii... Every place Chad clears, he swallows whole, and one more place opens up.', sky: 'linear-gradient(#1a7a3a, #8fe03a)' },
+  { emoji: '🤖', title: 'Meet the Clankers', cap: 'Clear your first city and the Clanker Garden opens: little robot cats to raise, carry about, feed and race. Their wins earn tokens and new balls for Chad.', sky: 'linear-gradient(#7fd0ff, #d8ffd0)' },
+  { emoji: '🚀', title: '...and then, SPACE', cap: 'When Earth is glugged, a rocket takes Chad up to Mars and the planets, then the moons, the Sun, the galaxy... and THE UNIVERSE.', sky: 'linear-gradient(#0b0b2e, #5a3aa0)', art: { k: 'rocket', step: 0 } },
   { emoji: '🟢', title: 'Ready, Chad?', cap: 'Roll it. Glug it. Get HUGE!', sky: 'linear-gradient(#ffd23f, #ff8a3c)' },
 ];
 
@@ -807,12 +815,12 @@ export function migrateLaFive(save) {
   for (const key of ['stars', 'medals', 'bestT']) { const o = save[key]; if (!o || typeof o !== 'object') continue; const out = Array.isArray(o) ? [] : {}; for (const k of Object.keys(o)) out[map(+k)] = o[k]; save[key] = out; }
 }
 
-/** The first time a city is finished: Chad finds a little Gluglet and the Glug Garden opens. */
+/** The first time a city is finished: Chad finds a Clanker seed and the Clanker Garden opens. */
 export function gluggletStory(ci) {
   const w = WORLDS[TOUR[ci].world], hex = (n) => '#' + n.toString(16).padStart(6, '0'), sky = `linear-gradient(${hex(w.sky[0])}, ${hex(w.sky[1])})`, green = 'linear-gradient(#7fd0ff, #d8ffd0)';
   return [{ emoji: '😎', title: 'Chad glugged the WHOLE city!', cap: 'Not one tower left. Chad puffed out his chest. He had never felt so proud, or so full.', sky, art: { k: 'gluglet', ci, step: 'proud' } },
-    { emoji: '🌱', title: 'Something in his pocket...', cap: 'Chad patted his pocket. Out came a tiny glowing sprout with a little metal bolt on it. It went "beep."', sky, art: { k: 'gluglet', ci, step: 'sprout' } },
-    { emoji: '🤖', title: 'The Clanker Garden is open!', cap: 'Chad planted it, and up popped a Clanker: half bunny ball, half robot! Find seeds out in the levels, plant them, raise your Clankers to S rank, race them and play games with them. Visit any time between levels!', sky: green, art: { k: 'gluglet', ci, garden: true } }];
+    { emoji: '🌱', title: 'Something in his pocket...', cap: 'Chad patted his pocket. Out came a tiny glowing seed with a little metal bolt on it. It went "beep." Then it went "meow."', sky, art: { k: 'gluglet', ci, step: 'sprout' } },
+    { emoji: '🤖', title: 'The Clanker Garden is open!', cap: 'Chad planted it, and up popped a Clanker: a little robot cat! Walk around the Garden as Chad, pick your Clankers up, pet them and feed them. Buy seeds at the Clanker Store, plant them and come back to pluck new Clankers. Race them to win tokens and balls for Chad!', sky: green, art: { k: 'gluglet', ci, garden: true } }];
 }
 
 /** Saves from before the tour was trimmed to the big famous places: keep the city you were on, drop the rest. */

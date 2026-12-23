@@ -12,7 +12,8 @@ import { setupRecorder } from './recorder.js';
 import { setSignWord } from './city-models.js';
 import { THINGS, THING_IDS, sizeLabel } from './things.js';
 import { Hub, PLANETS } from './hub.js';
-import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt } from './garden.js';
+import { Garden, SKILLS, MAX_SKILL, MAX_PETS, EGG_COST, gardenState, feed, feedCost, hatch, petTotal, stageName, rankOf, nextRankAt, SEEDS, buySeed, plantSeed, pluck, plotLeft, loadClanker } from './garden.js';
+setTimeout(() => loadClanker(), 2500); /* the robot cats load early, so the Garden's opening story shows them and not the old stand-in */
 import { storyPicture, storyMovie } from './story-art.js';
 import { hooks, onResult as hookResult, missionLabel, rankNeed, rankName, streakBonus, waiting, claimChest, spin, buyFreeze, SPIN, WORD, FREEZE_COST, FREEZE_MAX, event, claimEvent, bestSize, TRACK } from './hooks.js';
 const found = () => THING_IDS.filter((id) => (save.gulpedia || {})[id]).length;
@@ -233,6 +234,8 @@ export function initUI(game) {
   }
   { const fb = $('fast-btn'), set = (on) => (e) => { e.preventDefault(); game.fast = on; fb.classList.toggle('on', on); if (on) haptic(10); };
     fb.addEventListener('pointerdown', set(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) fb.addEventListener(ev, set(false)); fb.addEventListener('contextmenu', (e) => e.preventDefault()); }
+  for (const kind of ['jump', 'spin']) { const b = $(kind + '-btn'), up = (e) => { e.preventDefault(); if (!b.classList.contains('on')) return; b.classList.remove('on'); game.chargeEnd(kind); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.chargeStart(kind)) b.classList.add('on'); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, up); b.addEventListener('contextmenu', (e) => e.preventDefault()); }
   $('play').addEventListener('click', () => { let i = nextLevel(save); if (i < 0 && picksLeft(save) > 0) { /* nothing open to play: PLAY spends the pick on the place the globe is pointing at, so a new player is never stuck */ const lp = nextLocked(), c = lp && save.lastPlace && chapterOpen(chapterOf(save.lastPlace), save) && !placeOpen(save.lastPlace, save) && placeLevels(save.lastPlace).length ? save.lastPlace : lp; if (c) { (save.unlocked || (save.unlocked = [])).push(c); save.lastPlace = c; persist(); sfx.secret ? sfx.secret() : sfx.tick(); toast(`🔓 ${placeName(c)} unlocked!`); i = nextLevel(save); } }
     if (i < 0) { toast(picksLeft(save) ? '🌍 Pick a new place to unlock on the globe!' : 'Pick a place on the map'); return; } play(i); });
   game.on('stageTap', (p) => {
@@ -336,6 +339,7 @@ export function initUI(game) {
       save.stars[r.index] = Math.max(save.stars[r.index] || 0, r.stars);
       if (r.air && r.air.street) { save.medals = save.medals || {}; const before = save.medals[r.index] || 0; let m = before; MISSIONS.forEach((q, k) => { if (q.ok(r)) m |= 1 << k; }); save.medals[r.index] = m; r.medalsNew = m & ~before; r.medals = m; if (m === 63 && before !== 63) { save.coins += 300; setTimeout(() => toast('🏅 All 6 medals here! +300 coins'), 2500); } }
       { const gd = gardenState(), n = r.stars + (r.air && r.air.lost ? 3 : 0) + (r.rank === 'S' ? 2 : 0); gd.snacks = (gd.snacks || 0) + n; r.snacks = n; }
+      { const tk = { S: 3, A: 2, B: 1 }[r.rank] || 0; if (tk) { save.tokens = (save.tokens || 0) + tk; r.tokens = tk; } } /* tokens: the reward for a good rank, spent on balls and on better seeds */
       save.level = Math.max(save.level, r.index + 1);
     }
     save.coins += r.coins; save.keys += r.keys;
@@ -364,7 +368,7 @@ export function initUI(game) {
     const hat = HATS.filter((h) => h.how === 'shop' && !save.hats.includes(h.id)).sort((a, b) => a.cost - b.cost)[0];
     $('res-unlock').innerHTML = hat ? `<span>🎩 ${hat.name}</span><div class="bar thin"><i style="width:${Math.min(100, (save.coins - r.coins) / hat.cost * 100)}%"></i></div><b>${Math.min(save.coins, hat.cost)}/${hat.cost}</b>` : '';
     { const nu = nextUp(); if (nu) $('res-unlock').innerHTML += `<span>${nu.icon} ${nu.name} Lv ${nu.lv + 1}</span><div class="bar thin"><i style="width:${Math.min(100, save.coins / nu.cost * 100)}%"></i></div><b>${Math.min(save.coins, nu.cost)}/${nu.cost}</b>`; }
-    $('res-meal').textContent = `“${r.name}”` + (r.air && r.air.big && THINGS[r.air.big] && r.air.bigN > 1 ? ` · as big as ${r.air.bigN} ${THINGS[r.air.big].icon}` : '') + (r.snacks ? ` · +${r.snacks} 🍪` : '');
+    $('res-meal').textContent = `“${r.name}”` + (r.air && r.air.big && THINGS[r.air.big] && r.air.bigN > 1 ? ` · as big as ${r.air.bigN} ${THINGS[r.air.big].icon}` : '') + (r.snacks ? ` · +${r.snacks} 🍪` : '') + (r.tokens ? ` · +${r.tokens} 🎟️` : '');
     $('res-grumps').textContent = `${r.out}/${r.total}`; $('res-chonk').textContent = r.m; $('res-coins').textContent = '+0';
     const stars = [...$('res-stars').children]; stars.forEach((s) => s.classList.remove('on'));
     $('res-form').textContent = `Glugpedia ${found()}/${THING_IDS.length}`;
@@ -406,7 +410,7 @@ export function initUI(game) {
       if (d.lmCity && r.city && r.city.landmark && !outs.includes(d.lmCity)) { const sl = cityOutro(d.tour); if (sl.length) queue.push(() => { outs.push(d.lmCity); persist(); showStory(sl, after); }); }
     }
     { const d = getLevel(r.index), seen = save.chadified || (save.chadified = []); if (d.place && r.stars > 0 && getLevel(r.index + 1).place !== d.place && !seen.includes(d.place)) { const sl = chadifyStory(d.place); if (sl.length) queue.push(() => { seen.push(d.place); persist(); showStory(sl, after); }); } }
-    { const d = getLevel(r.index); if (d.lmCity && r.city && r.city.landmark && !save.gardenOpen) queue.push(() => showStory(gluggletStory(d.tour), () => { save.gardenOpen = true; gardenState(); persist(); gardenLock(); toast('🤖 The Clanker Garden is open!'); after(); })); }
+    { const d = getLevel(r.index); if (d.lmCity && r.city && r.city.landmark && !save.gardenOpen) queue.push(() => loadClanker().then(() => showStory(gluggletStory(d.tour), () => { save.gardenOpen = true; gardenState(); persist(); gardenLock(); toast('🤖 The Clanker Garden is open!'); after(); }))); }
     { const d = getLevel(r.index), nx = r.index + 1, same = d.place && getLevel(nx).place === d.place;
       if (!d.place || same) queue.push(() => play(nx));
       else if (r.stars > 0) {
@@ -561,12 +565,12 @@ export function initUI(game) {
   }
   // ---- the Glug Garden
   let garden = null;
-  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize) => toast(place === 1 ? `🏆 You won! +${prize} coins` : `Place ${place}. +${prize} coins`) }); game.startCustom(garden); show('garden'); drawGarden(); clankerCard(); }
+  function openGarden() { document.body.classList.remove('hub'); hubCard(null); garden = new Garden({ onChange: drawGarden, onRaceEnd: (place, prize, tok, ball) => { toast(place === 1 ? `🏆 You won! +${prize} coins · +${tok} 🎟️` : `Place ${place}. +${prize} coins`); if (ball) setTimeout(() => toast(`🔮 Cup prize for Chad: the ${ball}!`), 1800); } }); game.startCustom(garden); show('garden'); drawGarden(); clankerCard(); }
   /* the Garden's title card: shown the first time the Garden opens each time the app runs; a tap (or a few seconds) clears it */
   let cardShown = false;
   function clankerCard() { const c = $('clanker-card'); if (!c || cardShown) return; cardShown = true; c.hidden = false; c.classList.remove('out'); let done = false; const close = () => { if (done) return; done = true; c.classList.add('out'); setTimeout(() => { c.hidden = true; }, 380); }; c.onclick = () => { sfx.tick(); close(); }; setTimeout(close, 4500); }
   function drawGarden() {
-    if (!garden) return; const gd = gardenState(), el = $('garden-panel'), R = garden.race; $('garden-coins').textContent = save.coins;
+    if (!garden) return; const gd = gardenState(), el = $('garden-panel'), R = garden.race; $('garden-coins').textContent = save.coins; $('garden-tokens').textContent = save.tokens || 0;
     $('garden-count').textContent = R && R.t < 0 && garden.count ? garden.count : R && R.place ? ['🥇', '🥈', '🥉', '4th'][R.place - 1] : '';
     const D = garden.dance, C = garden.catchG;
     if (D) { const j = D.jt > 0 ? `<div class="race-info" style="font-size:1.6em;color:${D.judge === 'MISS' ? '#ff6b6b' : '#ffd23f'}">${D.judge}</div>` : '';
@@ -582,9 +586,29 @@ export function initUI(game) {
     const pet = gd.pets[garden.sel]; el.innerHTML = '';
     const tabs = document.createElement('div'); tabs.className = 'pet-tabs';
     gd.pets.forEach((p, i) => { const b = document.createElement('button'); b.className = i === garden.sel ? 'sel' : ''; b.textContent = p.name; b.addEventListener('click', () => { garden.select(i); sfx.tick(); drawGarden(); }); tabs.appendChild(b); });
-    if (gd.pets.length < MAX_PETS) { const b = document.createElement('button'); b.textContent = `🌱 Plant · ${gd.eggs || 0} seed${gd.eggs === 1 ? '' : 's'}`; b.addEventListener('click', () => { const p = hatch(); if (!p) { sfx.deny(); toast('No seeds yet! Grab the Clanker seeds past the loops in the levels.'); return; } sfx.buy(); garden.build(); garden.select(gd.pets.length - 1); toast(`${p.name} hatched!`); drawGarden(); }); tabs.appendChild(b); }
+    { const n = SEEDS.reduce((a, x) => a + (gd.seeds[x.id] || 0), 0), growing = gd.plots.filter(Boolean).length, b = document.createElement('button'); b.textContent = `🌱 ${n} seed${n === 1 ? '' : 's'}${growing ? ` · ${growing} growing` : ''}`; b.addEventListener('click', () => toast(n ? 'Walk Chad up to an empty plot at the back to plant a seed' : 'Buy seeds at the Clanker Store, or find them past the loops in the levels')); tabs.appendChild(b); }
     el.appendChild(tabs);
     const head = document.createElement('div'); head.className = 'pet-head'; head.innerHTML = `<b>${pet.name} ✏️ <small>the ${stageName(pet)}</small> <span class="rank rank-${rankOf(pet)}">${rankOf(pet)} RANK</span></b><small>⚡ ${petTotal(pet)}${nextRankAt(pet) ? `/${nextRankAt(pet)}` : ' TOP!'} · 🏆 ${pet.wins} · 🍪 ${gd.snacks || 0}</small>`; el.appendChild(head);
+    head.querySelector('small:last-child').textContent += ` · 💗 ${pet.bond || 0}`;
+    { /* what Chad can do right where he is standing */
+      const cx = garden.ctx, row = document.createElement('div'); row.className = 'ctx-row'; const fmt = (ms) => { const m = Math.ceil(ms / 60000); return ms < 90000 ? `${Math.ceil(ms / 1000)} s` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+      const add = (label, fn, cls = '') => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.style.flex = '1'; b.textContent = label; b.addEventListener('click', fn); row.appendChild(b); return b; }, hint = (t) => { const h = document.createElement('small'); h.className = 'ctx-hint'; h.textContent = t; row.appendChild(h); };
+      if (cx && cx.type === 'hold') { add('🎯 Throw', () => garden.throwPet(), 'primary'); add('⬇️ Put down', () => garden.putDown()); }
+      else if (cx && cx.type === 'pet') { add('🤲 Pick up', () => garden.pickUp(), 'primary'); add('💗 Pet', () => garden.petIt()); }
+      else if (cx && cx.type === 'plot') { const pl = gd.plots[cx.i], left = plotLeft(pl);
+        if (!pl) { const own = SEEDS.filter((x) => gd.seeds[x.id] > 0); if (!own.length) hint('🌱 An empty plot. Buy a seed at the Clanker Store, or find one past a loop.');
+          for (const x of own) add(`${x.icon} Plant ${x.name.replace(' Seed', '')} ×${gd.seeds[x.id]}`, () => { if (!plantSeed(cx.i, x.id)) return; sfx.buy(); haptic(20); garden.drawPlots(); toast(`🌱 Planted! Ready in ${fmt(plotLeft(gd.plots[cx.i]))}`); drawGarden(); }, 'primary'); }
+        else if (left > 0) hint(`⏳ ${(SEEDS.find((x) => x.id === pl.seed) || SEEDS[0]).name} growing: ${fmt(left)} left. Come back and pluck it!`);
+        else add('🫳 Pluck your new Clanker!', () => { const p = pluck(cx.i); if (!p) { sfx.deny(); toast(`The Garden is full (${MAX_PETS} Clankers)`); return; } sfx.win ? sfx.win() : sfx.buy(); haptic(40); garden.drawPlots(); garden.build(); garden.select(gd.pets.length - 1); toast(`🎉 ${p.name} sprouted: ${rankOf(p)} RANK!`); drawGarden(); }, 'primary'); }
+      else if (cx && cx.type === 'store') add(garden.storeOpen ? '✕ Close the store' : '🛒 Open the Clanker Store', () => { garden.storeOpen = !garden.storeOpen; garden.feedOpen = garden.playOpen = false; sfx.tick(); drawGarden(); }, 'primary');
+      else hint('🕹️ Drag anywhere to walk. Go up to a Clanker, a plot or the store.');
+      el.appendChild(row); }
+    if (garden.storeOpen) { const sg = document.createElement('div'); sg.className = 'feed-grid';
+      for (const x of SEEDS) { const b = document.createElement('button'); b.innerHTML = `<b>${x.icon} ${x.name}</b><br><small>${x.coins ? '🪙 ' + x.coins : '🎟️ ' + x.tokens} · ${x.hint} · you have ${gd.seeds[x.id] || 0}</small>`;
+        b.addEventListener('click', () => { if (!buySeed(x.id)) { sfx.deny(); toast(x.coins ? 'Not enough coins yet' : 'Not enough tokens yet. Win Clanker races or get B, A and S ranks'); return; } sfx.buy(); haptic(20); toast(`${x.icon} ${x.name} bought. Plant it in a plot!`); drawGarden(); }); sg.appendChild(b); }
+      { const b = document.createElement('button'); b.innerHTML = '<b>🍪 Snack box ×5</b><br><small>🪙 200 · feeds any skill</small>'; b.addEventListener('click', () => { if (save.coins < 200) { sfx.deny(); toast('Not enough coins yet'); return; } save.coins -= 200; gd.snacks = (gd.snacks || 0) + 5; persist(); sfx.buy(); drawGarden(); }); sg.appendChild(b); }
+      { const b = document.createElement('button'); b.innerHTML = `<b>🎟️ Tokens: ${save.tokens || 0}</b><br><small>Earn them with B, A and S ranks and Clanker race wins. Token packs: coming soon</small>`; b.addEventListener('click', () => toast('🎟️ S rank +3, A rank +2, B rank +1, race win +2 or more')); sg.appendChild(b); }
+      el.appendChild(sg); }
     const grid = document.createElement('div'); grid.className = 'feed-grid'; if (!garden.feedOpen) grid.style.display = 'none'; // the feed buttons fold away, so you can see your Clankers
     for (const k of SKILLS) { const lv = pet[k.id], c = feedCost(pet, k.id), b = document.createElement('button'); b.disabled = lv >= MAX_SKILL;
       b.innerHTML = `<b>${k.food} ${k.name} ${lv}/${MAX_SKILL}</b><br><small>${lv >= MAX_SKILL ? 'Maxed!' : `Feed · ${gd.snacks > 0 ? '🍪 1 snack' : `🪙 ${c}`} · ${k.hint}`}</small>`;
@@ -592,8 +616,9 @@ export function initUI(game) {
     el.appendChild(grid);
     head.querySelector('b').addEventListener('click', () => { const n = (window.prompt('Name your Clanker', pet.name) || '').trim().slice(0, 12); if (n) { pet.name = n; persist(); drawGarden(); } });
     const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:8px';
-    { const fb = document.createElement('button'); fb.className = 'btn' + (garden.feedOpen ? ' primary' : ''); fb.style.flex = '1'; fb.textContent = garden.feedOpen ? '✕ Close' : '🍩 Feed'; fb.addEventListener('click', () => { garden.feedOpen = !garden.feedOpen; garden.playOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(fb); }
-    { const pb = document.createElement('button'); pb.className = 'btn' + (garden.playOpen ? ' primary' : ' primary'); pb.style.flex = '1'; pb.textContent = garden.playOpen ? '✕ Close' : '🎮 Play'; pb.addEventListener('click', () => { garden.playOpen = !garden.playOpen; garden.feedOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(pb); }
+    { const fb = document.createElement('button'); fb.className = 'btn' + (garden.feedOpen ? ' primary' : ''); fb.style.flex = '1'; fb.textContent = garden.feedOpen ? '✕ Close' : '🍩 Feed'; fb.addEventListener('click', () => { garden.feedOpen = !garden.feedOpen; garden.playOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(fb); }
+    { const pb = document.createElement('button'); pb.className = 'btn' + (garden.playOpen ? ' primary' : ' primary'); pb.style.flex = '1'; pb.textContent = garden.playOpen ? '✕ Close' : '🎮 Play'; pb.addEventListener('click', () => { garden.playOpen = !garden.playOpen; garden.feedOpen = garden.storeOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(pb); }
+    { const sb = document.createElement('button'); sb.className = 'btn' + (garden.storeOpen ? ' primary' : ''); sb.style.flex = '1'; sb.textContent = garden.storeOpen ? '✕ Close' : '🛒 Store'; sb.addEventListener('click', () => { garden.storeOpen = !garden.storeOpen; garden.feedOpen = garden.playOpen = false; sfx.tick(); drawGarden(); }); acts.appendChild(sb); }
     // the mini-games open up as Chad travels: more cities cleared, more games in the garden
     const done = placesDone(save).length;
     if (garden.playOpen) { const gg = document.createElement('div'); gg.className = 'feed-grid';
@@ -635,15 +660,16 @@ export function initUI(game) {
   function drawBalls() {
     newBalls(); save.ballsNew = false; persist();
     const have = save.balls.length;
-    $('balls-sub').textContent = `${have} of ${BALLS.length} — finish a city or claim daily gifts to unlock more`;
+    $('balls-sub').textContent = `${have} of ${BALLS.length} · 🎟️ ${save.tokens || 0} tokens · finish cities, win Clanker cups or spend tokens to get more`;
     const grid = $('balls-grid'); grid.innerHTML = '';
     for (const b of BALLS) {
       const owned = save.balls.includes(b.id), sel = save.ball === b.id;
       const left = b.gifts ? b.gifts - save.daily.streak : 0;
-      const how = b.city ? `Finish ${b.city}` : `${left} more daily gift${left === 1 ? '' : 's'}`;
+      const how = b.tokens ? `Buy for 🎟️ ${b.tokens}` : b.cup ? `Win Clanker race cup ${b.cup}` : b.city ? `Finish ${b.city}` : `${left} more daily gift${left === 1 ? '' : 's'}`;
       const t = document.createElement('button'); t.className = `tile${sel ? ' sel' : ''}${owned ? '' : ' locked'}`;
       t.innerHTML = `<span class="ballsw" style="background:#${b.color.toString(16).padStart(6, '0')}"></span><b>${b.name}</b><small>${b.perk}</small><small>${sel ? 'Rolling' : owned ? 'Tap to roll' : '🔒 ' + how}</small>`;
       t.addEventListener('click', () => {
+        if (!owned && b.tokens) { if ((save.tokens || 0) < b.tokens) { sfx.deny(); toast(`Need ${b.tokens - (save.tokens || 0)} more tokens. Get B, A and S ranks or win Clanker races`); return; } save.tokens -= b.tokens; save.balls.push(b.id); save.ball = b.id; persist(); sfx.buy(); haptic(40); game.showStage(save.form, save.hat); game.stageConfetti(); drawBalls(); return; }
         if (!owned) { sfx.deny(); toast(`${how} to unlock`); return; }
         save.ball = b.id; persist(); sfx.buy(); haptic(20); game.showStage(save.form, save.hat); game.petStage(); drawBalls();
       });

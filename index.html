@@ -86,6 +86,8 @@
     <div id="hud-ruler" class="rulerpill"></div>
     <div id="hud-speed" class="speedo"><b>0</b><small>km/h</small></div>
     <button id="fast-btn" class="fastbtn" aria-label="Hold to go faster">⚡<small>HOLD</small></button>
+    <button id="jump-btn" class="fastbtn pwbtn pw-jump" aria-label="Hold to charge a super jump, let go to jump">🦘<small>JUMP</small></button>
+    <button id="spin-btn" class="fastbtn pwbtn pw-spin" aria-label="Hold to charge a spin dash, let go to dash">🌀<small>SPIN</small></button>
     <div id="hud-attempt" class="attempt"></div>
     <div id="hud-grumps" class="grumps"></div>
     <div id="aim-hint" class="hint"><div class="hand">👆</div><b>PULL BACK &amp; LET GO</b></div>
@@ -152,7 +154,7 @@
   <section id="cards" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Postcards</h2><b id="cards-count"></b><button class="x" data-close>✕</button></div><p class="sub">Glug a city's landmark to collect its postcard. Tap one to see its story again.</p><div class="grid3" id="cards-grid"></div></div></section>
   <section id="map" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Map</h2><b id="map-stars"></b><button class="x" data-close>✕</button></div><div id="map-list" class="maplist"></div></div></section>
   <section id="power" class="screen modal"><div class="sheet tall"><div class="sheet-head"><h2>Power Up</h2><div class="chip"><span>🪙</span><b id="power-coins">0</b></div><button class="x" data-close>✕</button></div><p class="sub">Small boosts that last forever. There is always a next one.</p><div id="power-list" class="list"></div></div></section>
-  <section id="garden" class="screen pass"><div class="garden-top"><button class="btn small" id="garden-back">◂ Home</button><div class="chip"><span>🪙</span><b id="garden-coins">0</b></div></div><div id="garden-count" class="garden-count"></div><div class="garden-panel" id="garden-panel"></div></section>
+  <section id="garden" class="screen pass"><div class="garden-top"><button class="btn small" id="garden-back">◂ Home</button><div class="chip"><span>🪙</span><b id="garden-coins">0</b></div><div class="chip"><span>🎟️</span><b id="garden-tokens">0</b></div></div><div id="garden-count" class="garden-count"></div><div class="garden-panel" id="garden-panel"></div></section>
   <!-- the Clanker Garden's title card: the game's own eleven Clanker models, lined up (rendered by tools/make_clanker.py) -->
   <div id="clanker-card" hidden><i class="cc-bit" style="left:9%;top:9%">♥</i><i class="cc-bit gear" style="left:17%;top:25%">⚙</i><i class="cc-bit star" style="left:6%;top:36%">✦</i><i class="cc-bit" style="right:10%;top:22%">♥</i><i class="cc-bit gear" style="right:7%;top:34%">⚙</i><i class="cc-bit star" style="right:19%;top:8%">✦</i><i class="cc-bit star" style="left:44%;top:5%">✦</i>
     <div class="cc-title"><span>L</span><span>O</span><span>A</span><span>F</span><span class="amp">&amp;</span><span>B</span><span>E</span><span>A</span><span>N</span></div>

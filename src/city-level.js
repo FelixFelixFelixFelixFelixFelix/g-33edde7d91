@@ -249,11 +249,16 @@ export class CityLevel extends Level {
       if (zs.length >= 1 && !chunks.includes('rail')) chunks.splice(zs[0] + 1, 0, 'rail');
     }
     if (this.index >= 2 && !d.free && !chunks.includes('skyway')) { const z = chunks.map((c) => c.startsWith('zone')).lastIndexOf(true); chunks.splice(z, 0, 'skyway'); }
+    if (!d.free && !d.bonus && this.index >= 1) { /* one giant set piece per street: the sky tower ramp or the long bridge, turn about */
+      const zs = []; chunks.forEach((c, i) => { if (c.startsWith('zone')) zs.push(i); });
+      const pick = d.planet || this.index % 2 ? 'skytower' : 'longbridge';
+      if (zs.length >= 3 && !chunks.includes('skytower') && !chunks.includes('longbridge')) chunks.splice(zs[zs.length - 2], 0, pick);
+    }
     for (const c of chunks) {
       const i = c.indexOf(':'), name = i < 0 ? c : c.slice(0, i), arg = i < 0 ? undefined : c.slice(i + 1);
       const fn = this['c_' + name];
       this.marks.push({ s: this.s, name });
-      const keep = this.flatNow; if (['loop', 'rail', 'skyway', 'spiral', 'skyjump', 'ringride', 'pads', 'rings', 'islands'].includes(name)) this.flatNow = true; // stunt pieces are built level, even on a steep street
+      const keep = this.flatNow; if (['loop', 'rail', 'skyway', 'skytower', 'longbridge', 'spiral', 'skyjump', 'ringride', 'pads', 'rings', 'islands'].includes(name)) this.flatNow = true; // stunt pieces are built level, even on a steep street
       if (fn) fn.call(this, arg); else console.warn('unknown chunk', name);
       if (name !== 'landmark') this.flatNow = keep;
       this.extend(4);
@@ -796,6 +801,45 @@ export class CityLevel extends Level {
         this.add('decor', s, sd * (far + R), { mesh: g, h: 25 + this.rnd() * 60 });
       }
     }
+  }
+  // the sky tower ramp: a road on stilts that climbs higher than the skyscrapers, a lookout deck in the clouds, then one giant slide back to the street
+  c_skytower() {
+    const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), up = Math.round(46 + 22 * sc), Lu = Math.round(up / 0.3), Lt = Math.round(44 + 10 * sc), Ld = Math.round(up * 0.55), tot = Lu + Lt + Ld, a = this.extend(tot + 40), sm = (t) => t * t * (3 - 2 * t);
+    this.boostPad(a + 2); this.boostPad(a + 4 + Lu * 0.3); this.boostPad(a + 4 + Lu * 0.62);
+    this.drop(a + 4, Lu, up); this.drop(a + 4 + Lu + Lt, Ld, -up);
+    const hAt = (s) => { const t = s - a - 4; return t <= 0 ? 0 : t < Lu ? up * sm(t / Lu) : t < Lu + Lt ? up : up * (1 - sm(Math.min(1, (t - Lu - Lt) / Ld))); };
+    this.range(a, a + tot + 12, (k, s) => { const H = hAt(s); if (H > 1.5) { this.gnd[k] = -H; this.rail[k] = true; } });
+    (this.sky || (this.sky = [])).push([a + 10, tot - 6, up]);
+    const hw = Math.max(0, this.curW / 2 - 1.2), top0 = a + 4 + Lu, pool = MIX[Math.max(0, T - 1)];
+    for (let d = 8, k = 0; d < Lu - 4; d += 6, k++) this.gem(a + 4 + d, Math.sin(k * 0.55) * hw * 0.7, 0.3, k % 8 === 7);
+    for (let d = 4, k = 0; d < Lt - 4; d += 4.5, k++) { const u = Math.sin(k * 0.8) * hw; if (k % 3 === 2) this.thing(pool[Math.floor(this.rnd() * pool.length)], top0 + d, -u, 0); else this.gem(top0 + d, u, 0.3, k % 6 === 3); }
+    for (let d = 0, k = 0; d < Ld + 24; d += 4, k++) this.gem(top0 + Lt + 4 + d, 0, 0.3, k % 5 === 4);
+    /* two striped beacon masts and a banner arch on the lookout deck, so you can see the top from the street */
+    { const red = new THREE.MeshLambertMaterial({ color: 0xff3e4e }), wht = new THREE.MeshLambertMaterial({ color: 0xffffff }), glow = new THREE.MeshBasicMaterial({ color: 0xffd23f }), mh = 7 + 3 * sc;
+      for (const s of [top0 + 3, top0 + Lt - 3]) { for (const sd of [-1, 1]) { for (let q = 0; q < 5; q++) { const m = new THREE.Mesh(geo.box, q % 2 ? wht : red); m.scale.set(0.5 + sc * 0.1, mh / 5, 0.5 + sc * 0.1); this.add('decor', s, sd * (this.curW / 2 + 0.2), { mesh: m, h: mh / 5 * (q + 0.5) }); }
+          const l = new THREE.Mesh(geo.box, glow); l.scale.setScalar(0.7 + sc * 0.15); this.add('decor', s, sd * (this.curW / 2 + 0.2), { mesh: l, h: mh + 0.4 }); }
+        const bar = new THREE.Mesh(geo.box, red); bar.scale.set(this.curW + 1.4, 0.7 + sc * 0.1, 0.5); this.add('decor', s, 0, { mesh: bar, h: mh - 0.6 }); } }
+    this.sign('🏙️ SKY TOWER RAMP 🏙️', a + 1, 0, 3 + sc, '#ffd23f'); this.sign('☁️ ABOVE THE SKYSCRAPERS! ☁️', top0 + 6, 0, 3 + sc, '#ffffff'); this.sign('⚠️ GIANT SLIDE! HOLD ON! ⚠️', top0 + Lt - 8, 0, 3 + sc, '#ff3e4e');
+  }
+  // the long bridge: a dead-straight suspension bridge way up over the water, twice as long as a district, with red towers and stepped cables
+  c_longbridge() {
+    const T = this.tier || 0, sc = Math.max(1, TIER_R[T]), H = Math.round(Math.max(24, this.curW * 1.4 + 14)), L = Math.round(zoneLen(T) * 1.9), a = this.extend(L + 24), sm = (t) => t * t * (3 - 2 * t), W = this.curW;
+    this.range(a, a + L + 24, (k, s) => { const t = s - a; this.gnd[k] = -H * (t < 12 ? sm(t / 12) : t > L + 12 ? sm(Math.max(0, L + 24 - t) / 12) : 1); this.rail[k] = true; });
+    this.drop(a, L + 24, -(L + 24) * 0.03);
+    this.boostPad(a + 6); this.boostPad(a + 12 + L * 0.5);
+    this.zoneScatter(a + 4, L + 16, T);
+    { const hw = W / 2 - 0.5 - this.gemSize(), n = Math.min(26, Math.max(10, Math.floor(L / Math.max(3, this.gemSize() * 6)))); this.gemTrail(a + 16, L - 8, n, (t) => [Math.sin(t * Math.PI * 4) * hw, 0]); this.gem(a + 16 + (L - 8) / 2, 0, 0, true); }
+    const red = new THREE.MeshLambertMaterial({ color: 0xd9412f }), dark = new THREE.MeshLambertMaterial({ color: 0xb23324 }), cab = new THREE.MeshLambertMaterial({ color: 0xf2e9d8 });
+    const TH = 16 + 7 * sc, tw = 1.1 + sc * 0.25, towers = [0.2, 0.5, 0.8].map((f) => a + 12 + L * f), box = (m, sx, sy, sz, s, u, h) => { const o = new THREE.Mesh(geo.box, m); o.scale.set(sx, sy, sz); this.add('decor', s, u, { mesh: o, h }); };
+    for (const s of towers) { for (const sd of [-1, 1]) { box(red, tw, TH + 3, tw, s, sd * (W / 2 + tw * 0.7), (TH - 3) / 2); box(dark, tw * 1.3, 0.8, tw * 1.3, s, sd * (W / 2 + tw * 0.7), TH + 0.4); }
+      for (const f of [0.45, 0.72, 0.97]) box(red, W + tw * 2.4, 1.0 + sc * 0.15, tw * 0.8, s, 0, TH * f); }
+    /* the main cables hang between the towers as stepped blocks, with a thin hanger under every step */
+    { const pts = [a + 2, ...towers, a + L + 22], step = Math.max(2.4, 1.6 + sc * 0.5);
+      for (let i = 0; i < pts.length - 1; i++) { const s0 = pts[i], s1 = pts[i + 1], endL = i === 0, endR = i === pts.length - 2;
+        for (let s = s0 + step / 2; s < s1; s += step) { const t = (s - s0) / (s1 - s0), sag = endL ? t * t : endR ? (1 - t) * (1 - t) : 1 - 4 * t * (1 - t), h = 1.4 + (TH - 1.6) * sag;
+          for (const sd of [-1, 1]) { box(cab, 0.45 + sc * 0.08, 0.45 + sc * 0.08, step * 1.02, s, sd * (W / 2 + tw * 0.7), h); if (Math.round((s - s0) / step) % 2 === 0 && h > 2) box(cab, 0.14, h - 0.4, 0.14, s, sd * (W / 2 + tw * 0.7), h / 2); } } } }
+    this.sign('🌉 THE LONG BRIDGE 🌉', a + 2, 0, 2.8 + W * 0.08, '#ffffff');
+    (this.sky || (this.sky = [])).push([a, L + 24, H]);
   }
   c_ramp() {
     const T = this.tier || 0, sc = Math.max(1, TIER_R[T] * 0.9), gap = Math.round(6 + 3 * sc), a0 = this.extend(14 + 12 + gap + 6), a = a0 + 12; // 12 m of extra run-up so the ramp can be long and shallow
