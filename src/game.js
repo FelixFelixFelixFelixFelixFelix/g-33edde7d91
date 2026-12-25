@@ -640,7 +640,7 @@ export class Game {
   }
   placeLabel(x, y, z, rad) {
     this.tmp.set(x, y + rad + 0.55, z).project(this.camera);
-    this.chonkEl.style.transform = `translate(-50%,-100%) translate(${((this.tmp.x * 0.5 + 0.5) * this.w).toFixed(1)}px,${((-this.tmp.y * 0.5 + 0.5) * this.h).toFixed(1)}px)`;
+    this.chonkEl.style.transform = `translate(-50%,-100%) translate(${clamp((this.tmp.x * 0.5 + 0.5) * this.w, 92, Math.max(92, this.w - 92)).toFixed(1)}px,${((-this.tmp.y * 0.5 + 0.5) * this.h).toFixed(1)}px)`;
   }
   chaseCam(dt, k) {
     const r = this.run, L = this.level, p = L.at(r.s), rad = r.rShown, gy = p.y;

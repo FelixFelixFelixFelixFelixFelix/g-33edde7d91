@@ -132,8 +132,9 @@ body.hub #home .pet-hint, .pet-hint { position: absolute; left: 0; right: 0; bot
 .sheet.result { overflow: visible; gap: 9px; padding: 12px 12px 14px; max-height: calc(100% - 26px); }
 .sheet.result .ribbon { margin-top: -34px; font-size: clamp(26px, 8vw, 38px); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 18px; }
 .sheet.result .meal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: 14px; }
-.sheet.result .res-rows { display: none; } .sheet.result.full .res-rows { display: grid; max-height: 26vh; overflow-y: auto; }
-.sheet.result.full .growth, .sheet.result.full .unlock, .sheet.result.full .jar { display: none; }
+.sheet.result .res-rows { display: none; } .sheet.result.full .res-rows { display: grid; max-height: 25vh; overflow-y: auto; }
+.sheet.result.full .growth, .sheet.result.full .unlock, .sheet.result.full .meal, .sheet.result.full #res-world { display: none; }
+.sheet.result.full .res-rows { -webkit-mask: linear-gradient(#000 calc(100% - 26px), #0000); mask: linear-gradient(#000 calc(100% - 26px), #0000); padding-bottom: 24px; }
 /* the short view: stars, rank, size, best, what you missed. Medals and long rows open with the full score */
 .sheet.result:not(.full) .res-missions, .sheet.result:not(.full) .res-rank small, .sheet.result:not(.full) .unlock { display: none !important; }
 .sheet.result.full .res-rows { grid-template-columns: 1fr; grid-auto-rows: 21px; } .sheet.result.full .keys { display: none; }
@@ -280,3 +281,9 @@ body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate;
 #welcome.screen.modal { background: rgba(27, 19, 64, .66); justify-content: center; }
 /* the trick button sits with the other thumb buttons, never where the steering thumb drags */
 #trick-btn { left: auto; margin-left: 0; right: calc(16px + var(--sar)); bottom: calc(212px + var(--sab)); width: 76px; height: 76px; }
+
+/* the side games: the score sits above the play field */
+#arcade-main { margin-top: 18px; }
+/* a big message never lands on the street name */
+body:has(.banner) #hud-attempt { visibility: hidden; }
+.sheet.result .btn.huge { white-space: nowrap; font-size: min(32px, 7.6vw); }

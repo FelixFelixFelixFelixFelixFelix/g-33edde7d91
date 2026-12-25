@@ -90,7 +90,7 @@ export class Hub {
       cs.forEach((c, i) => { const ll = PIN_LL[c.city] || CITY_LL[c.city] || [0, i * 25], p = llToVec(ll[0], ll[1], RG * 1.03), lock = c.locked;
         const pad = new THREE.Mesh(SH.pad, M(lock ? 0x4a4a6e : c.cur ? 0xff6fc3 : c.done ? 0xffd23f : 0xffffff)); pad.scale.set(0.55, 0.5, 0.55); pad.position.copy(p); pad.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().normalize()); gl.add(pad);
         const lab = textSprite(`${lock ? '🔒 ' : ''}${c.name}`, { size: 44, color: c.done ? '#ffd23f' : '#ffffff' }); lab.scale.multiplyScalar(1.05); lab.position.copy(p.clone().multiplyScalar(1.12)); gl.add(lab);
-        nodes.push({ p, pad, lock, cur: c.cur, data: { kind: 'city', name: c.name, city: c.city, ix: c.ix, locked: lock, label: c.label, canPick: c.canPick, later: c.later } }); if (c.cur || c.city === this.cityAt) idx = i; });
+        nodes.push({ p, pad, lab, lock, cur: c.cur, data: { kind: 'city', name: c.name, city: c.city, ix: c.ix, locked: lock, label: c.label, canPick: c.canPick, later: c.later } }); if (c.cur || c.city === this.cityAt) idx = i; });
       if (false) for (let i = 0; i + 1 < nodes.length; i++) { const a = nodes[i].p.clone().normalize(), b = nodes[i + 1].p.clone().normalize(), ang = a.angleTo(b), k = Math.max(3, Math.round(ang * RG / 0.9)), mt = B(nodes[i + 1].lock ? 0x3a3a5e : 0xffe08a);
         for (let j = 1; j < k; j++) { const d = new THREE.Mesh(SH.dot, mt), q = slerpV(a, b, j / k).multiplyScalar(RG * (1.03 + Math.sin(j / k * Math.PI) * 0.06)); d.scale.setScalar(0.45); d.position.copy(q); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().normalize()); gl.add(d); } }
       if (this.cityAt) { const k = nodes.findIndex((n) => n.data.city === this.cityAt); if (k >= 0) idx = k; }
@@ -219,6 +219,7 @@ export class Hub {
     this.gUp = up.clone(); const RG = N[this.target].p.length() / 1.03;
     const gp = up.clone().multiplyScalar(RG * 1.03 + 0.9 + Math.sin(f * Math.PI) * (air ? 3 + (this.gA ? this.gA.angleTo(B) * 4 : 0) : 0));
     this.globe.quaternion.slerp(faceQ(up), 1 - Math.exp(-dt * 4));
+    for (const n of this.nodes) if (n.lab) { const q = n.p.clone().normalize().applyQuaternion(this.globe.quaternion), front = q.y * 0.355 + q.z * 0.935 > 0.72, v = n.lab.getWorldPosition(new THREE.Vector3()).project(g.camera); n.lab.visible = front && Math.abs(v.x) < 0.72 && v.y < 0.55 && !(v.x < -0.3 && v.y < -0.1); } // names only on the side that faces you, never cut off behind the buttons
     const h = this.gob; h.scale.setScalar(1); h.position.copy(gp).applyQuaternion(this.globe.quaternion);
     h.quaternion.copy(this.globe.quaternion).multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up));
     animateHero(h, dt, t, { speed: air ? 20 : 0, roll: (this.roll = (this.roll || 0) + (air ? 20 : 0) * dt), air: !!air, cheer: !air });

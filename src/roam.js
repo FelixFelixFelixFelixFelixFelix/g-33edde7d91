@@ -191,6 +191,7 @@ export class Roam {
     if (g.down && g.down.cx != null) { const dx = g.down.cx - g.down.x, dy = g.down.y - g.down.cy, m = Math.hypot(dx, dy); if (m > 14) { const k = Math.min(1, (m - 14) / 70) / m; ix += dx * k; iy += dy * k; } }
     r.steer = 0;
     { const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; } }
+    if (Math.hypot(ix, iy) > 0.05) this.idleT = 0; else { this.idleT = (this.idleT || 0) + dt; if (this.idleT > 2.5) { this.idleT = -3.5; g.fx.banner('HOLD AND DRAG TO ROLL!', 'combo'); } }
     const push = Math.hypot(ix, iy), top = this.speed(r.r) * (r.boostT > 0 ? 1.4 : 1) * (g.fast ? 1.6 : 1);
     const fh = -Math.sin(this.camH), fhz = -Math.cos(this.camH), rx = Math.cos(this.camH), rz = -Math.sin(this.camH);
     const wx = (fh * iy + rx * ix) * top, wz = (fhz * iy + rz * ix) * top;

@@ -824,7 +824,7 @@ const grab = {
     this.zones = zonesFor(s.n);
     const h = this.zones[0].h;
     this.far = -h / 2 - 14; this.gy = h / 2 - 46; this.fallT = s.n === 2 ? 2.3 : 1.5;
-    this.pl = s.players.map((p, i) => ({ i, name: p.name, color: p.color, snack: p.snack, side: i % 2 ? 1 : -1, from: i % 2 ? 1 : -1, hop: 1, score: 0, combo: 0, ouch: 0, yum: 0, items: [] }));
+    this.pl = s.players.map((p, i) => ({ i, name: p.name, color: p.color, snack: p.snack, side: i % 2 ? 1 : -1, from: i % 2 ? 1 : -1, hop: 1, still: 0, score: 0, combo: 0, ouch: 0, yum: 0, items: [] }));
   },
   take(P, it) {
     const fx = this.s.fx, z = this.zones[P.i], wx = worldX(z, it.col * 36), wy = worldY(z, this.gy - 26);
@@ -858,6 +858,7 @@ const grab = {
       }
     }
     for (const P of this.pl) {
+      P.still = s.input.pressed[P.i] ? 0 : P.still + dt; // stand still too long and Gob nods off: no more free snacks
       if (s.input.pressed[P.i] % 2) { P.from = P.side; P.side = -P.side; P.hop = 0; s.fx.sfx('stretch', 0.7); }
       P.hop = Math.min(1, P.hop + dt / 0.13);
       P.ouch = Math.max(0, P.ouch - dt); P.yum = Math.max(0, P.yum - dt * 5);
@@ -865,7 +866,7 @@ const grab = {
       for (let k = P.items.length - 1; k >= 0; k--) {
         const it = P.items[k];
         it.k += dt / this.fallT;
-        if (it.k >= 1 && it.k <= 1.07 && it.col === here) { this.take(P, it); P.items.splice(k, 1); }
+        if (it.k >= 1 && it.k <= 1.07 && it.col === here && P.still < 4) { this.take(P, it); P.items.splice(k, 1); }
         else if (it.k > 1.3) P.items.splice(k, 1);
       }
     }
@@ -896,8 +897,9 @@ const grab = {
       const e = easeOut(P.hop), air = Math.sin(Math.PI * P.hop), land = P.hop >= 1 ? 0 : air;
       drawGob(ctx, lerp(P.from, P.side, e) * 36, this.gy - air * 16, 22, P.ouch > 0 ? shade(SOCK, 0.25) : P.color, {
         sx: 1 - land * 0.12 + P.yum * 0.12, sy: 1 + land * 0.14 - P.yum * 0.12, ly: -0.8,
-        mouth: P.ouch > 0 ? 0.5 : 0.25 + P.yum * 0.6, face: P.ouch > 0.3 ? 'ouch' : '',
+        mouth: P.ouch > 0 ? 0.5 : 0.25 + P.yum * 0.6, face: P.ouch > 0.3 ? 'ouch' : P.still >= 4 ? 'shut' : '',
       });
+      if (P.still >= 4) label(ctx, 'ASLEEP! HOP!', 0, this.gy - 58 - Math.abs(Math.sin(at * 5)) * 5, 20, '#ffffff', 5);
       ctx.restore();
     }
   },
@@ -1405,7 +1407,7 @@ export function initParty({ sfx = null, haptic = null, onExit = null } = {}) {
   function enterMission() {
     game = set.pick;
     state = makeRoundState(set.n, { seed: (Math.random() * 4294967296) >>> 0, fx });
-    game.init(state);
+    game.init(state); state.taps = Array(set.n).fill(0);
     result = null; banked = true;
     root.dataset.game = game.id; root.style.setProperty('--bg', game.bg || '#56b6ff');
     ui.mKicker.textContent = `Game ${set.played + 1} of ${set.len}`;
@@ -1432,7 +1434,7 @@ export function initParty({ sfx = null, haptic = null, onExit = null } = {}) {
   function tickPlay(dt) {
     const inp = state.input;
     for (let i = 0; i < set.n; i++) {
-      inp.down[i] = held[i] > 0; inp.pressed[i] = queued.pressed[i]; inp.released[i] = queued.released[i];
+      inp.down[i] = held[i] > 0; inp.pressed[i] = queued.pressed[i]; inp.released[i] = queued.released[i]; state.taps[i] += queued.pressed[i];
       queued.pressed[i] = 0; queued.released[i] = 0;
     }
     stepRound(game, state, dt);
@@ -1449,6 +1451,8 @@ export function initParty({ sfx = null, haptic = null, onExit = null } = {}) {
     }
     if (!state.done) return;
     result = game.result(); banked = false;
+    { const on = state.taps.map((t) => t > 0), pl = result.places.slice(); if (on.includes(false)) { // nobody wins a game they never touched
+      result.places = pl.map((p, i) => (on[i] ? 1 + pl.filter((q, k) => on[k] && q < p).length : set.n)); result.idle = on.map((x) => !x); result.notes = result.notes.map((t, i) => (on[i] ? t : 'No taps, no points')); } }
     for (let i = 0; i < set.n; i++) { if (padMode[i]) pads[i].el.classList.remove(`is-${padMode[i]}`); padMode[i] = ''; }
     const timeUp = state.t >= state.dur;
     banner(timeUp ? "TIME'S UP!" : 'FINISH!', 'go long'); play('gate'); buzz(40);
@@ -1458,7 +1462,7 @@ export function initParty({ sfx = null, haptic = null, onExit = null } = {}) {
   function bank() {
     if (banked || !result) return null;
     banked = true; set.played++; gamesPlayed++;
-    const before = set.totals.slice(), gain = result.places.map(pointsFor);
+    const before = set.totals.slice(), gain = result.places.map((p, i) => (result.idle && result.idle[i] ? 0 : pointsFor(p)));
     gain.forEach((g, i) => { set.totals[i] += g; });
     return { before, gain };
   }
@@ -1469,7 +1473,7 @@ export function initParty({ sfx = null, haptic = null, onExit = null } = {}) {
     const order = (totals) => totals.map((t, i) => i).sort((a, b) => totals[b] - totals[a] || a - b);
     const width = (t) => `${(20 + 80 * t / max).toFixed(1)}%`;
     const winners = PLAYERS.slice(0, n).filter((p, i) => places[i] === 1).map((p) => p.name);
-    ui.sTitle.textContent = winners.length === n ? 'A tie!' : winners.length === 1 ? `${winners[0]} wins!` : `${joinNames(winners)} win!`;
+    ui.sTitle.textContent = !winners.length ? 'Nobody played!' : winners.length === n ? 'A tie!' : winners.length === 1 ? `${winners[0]} wins!` : `${joinNames(winners)} win!`;
     ui.sKicker.textContent = `Game ${set.played} of ${set.len} · ${game.name}`;
     ui.sRows.style.setProperty('--rows', n);
     ui.sRows.innerHTML = '';

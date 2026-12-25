@@ -250,9 +250,9 @@ export function thingThumb(game, id, out = 144) {
   try {
     if (!tScene) { tScene = new THREE.Scene(); tScene.background = skyTex(0x8fd4ff, 0xf2fbff); tScene.add(new THREE.HemisphereLight(0xffffff, 0x9aa8d8, 1.35)); const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(5, 10, 8); tScene.add(sun); tCam = new THREE.PerspectiveCamera(26, 1, 0.05, 4000); }
     const m = makeThing(id, 0); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), R = Math.max(sz.x, sz.y, sz.z, 0.001) * 0.5;
-    piv = new THREE.Group(); m.position.sub(c); piv.add(m); piv.rotation.y = 0.62; tScene.add(piv);
+    piv = new THREE.Group(); m.position.sub(c); piv.add(m); piv.rotation.y = id === 'chadsign' ? 0.12 : 0.62; /* the sign faces you, so you can read it */ tScene.add(piv);
     const sh = new THREE.Mesh(new THREE.CircleGeometry(Math.max(sz.x, sz.z) * 0.56, 20), new THREE.MeshBasicMaterial({ color: 0x1b1530, transparent: true, opacity: 0.16, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = -sz.y / 2 + R * 0.01; piv.add(sh);
-    tCam.position.set(0, R * 1.5, R * 5.4); tCam.lookAt(0, -R * 0.04, 0); tCam.near = R * 0.05; tCam.far = R * 40; tCam.updateProjectionMatrix();
+    const wide = Math.max(1, (id === 'chadsign' ? 0.95 : (sz.x * 0.814 + sz.z * 0.581) / 2 / R * 1.1)); /* a wide thing, like the Hollywood sign, fits whole */ tCam.position.set(0, R * 1.5 * wide, R * 5.4 * wide); tCam.lookAt(0, -R * 0.04, 0); tCam.near = R * 0.05; tCam.far = R * 40; tCam.updateProjectionMatrix();
     const r = game.renderer, dom = r.domElement, pr = r.getPixelRatio(), T = Math.max(48, Math.floor(out * 1.1 / pr)), px = Math.floor(T * pr);
     const vp = r.getViewport(new THREE.Vector4()), sc = r.getScissor(new THREE.Vector4()), st = r.getScissorTest();
     r.setViewport(0, 0, T, T); r.setScissor(0, 0, T, T); r.setScissorTest(true); r.render(tScene, tCam);

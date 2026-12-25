@@ -39,8 +39,9 @@ export class FX {
     this.layer.appendChild(el);
     if (!cls.includes('bark')) { /* keep it whole on the screen, and clear of the size over Chad's head */
       const W = this.layer.clientWidth || innerWidth, w = el.offsetWidth / 2 + 10, x = (this.tmp.x * 0.5 + 0.5) * W; el.style.left = Math.max(w, Math.min(W - w, x)) + 'px';
-      const lab = document.getElementById('chonk'), lr = lab && lab.getBoundingClientRect(), y0 = this.layer.getBoundingClientRect().top; if (lr && lr.height) { const y = (-this.tmp.y * 0.5 + 0.5) * this.layer.clientHeight, top = lr.top - y0 - el.offsetHeight / 2 - 8; if (y > top && y < lr.bottom - y0 + el.offsetHeight / 2) el.style.top = top + 'px'; }
+      const lab = document.getElementById('chonk'), lr = lab && lab.getBoundingClientRect(), y0 = this.layer.getBoundingClientRect().top; if (lr && lr.height) { const y = (-this.tmp.y * 0.5 + 0.5) * this.layer.clientHeight, top = lr.top - y0 - el.offsetHeight / 2 - 8; const near = Math.abs(x - (lr.left + lr.width / 2)) < w + lr.width / 2 + 40; if (y > top && near && y < lr.bottom - y0 + this.layer.clientHeight * 0.22) el.style.top = Math.max(110, top) + 'px'; } // above the size, never on the ball
     }
+    if (cls.includes('bark')) { if (this.layer.querySelector('.pop:not(.bark)')) { el.remove(); return; } } else this.layer.querySelectorAll('.pop.bark').forEach((e) => e.remove()); // Chad does not talk over a message
     { const bn = this.layer.querySelector('.banner'); if (bn) { const a = bn.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top) { el.remove(); return; } } } // a big message is up: the small one waits its turn
     setTimeout(() => el.remove(), 900);
   }
