@@ -58,9 +58,9 @@ export const MAX_SKILL = 20, MAX_PETS = 8, EGG_COST = 400;
 /* seeds: bought at the Clanker Store (or found past a loop out in the levels), planted in a plot, and plucked once they have grown.
    odds = the chance, out of 100, of each rank from E up to S for the Clanker that sprouts */
 export const SEEDS = [
-  { id: 'sprout', name: 'Sprout Seed', icon: '🌱', coins: 300, odds: [60, 30, 10, 0, 0, 0], hint: 'Mostly E and D rank' },
-  { id: 'silver', name: 'Silver Seed', icon: '🌿', tokens: 5, odds: [0, 50, 35, 15, 0, 0], hint: 'D to B rank' },
-  { id: 'gold', name: 'Golden Seed', icon: '🌟', tokens: 15, odds: [0, 0, 40, 35, 20, 5], hint: 'C rank or better, maybe an S' },
+  { id: 'sprout', name: 'Sprout Seed', icon: '🌱', coins: 300, odds: [10, 28, 34, 20, 7, 1], hint: 'Any rank, often C or B' },
+  { id: 'silver', name: 'Silver Seed', icon: '🌿', tokens: 5, odds: [0, 8, 38, 34, 16, 4], hint: 'Mostly C or B, sometimes A or S' },
+  { id: 'gold', name: 'Golden Seed', icon: '🌟', tokens: 15, odds: [0, 0, 8, 40, 36, 16], hint: 'Mostly B or A, good chance of an S' },
 ];
 export const PLOTS = 4, GROW_MS = 6 * 3600e3, FIRST_GROW_MS = 90e3; /* the very first seed grows in a minute and a half, so the idea is clear; after that a seed takes six hours */
 const PLOT_X = (i) => -4.5 + i * 3, PLOT_Z = -14, STORE_X = 12, STORE_Z = -17.5;
@@ -75,6 +75,7 @@ export function gardenState() {
   if (!save.garden || !Array.isArray(save.garden.pets)) save.garden = { pets: [], wins: 0, races: 0 };
   if (!save.garden.pets.length && save.gardenOpen) { const p = newPet(0), ri = Math.random() < 0.5 ? 2 : 3; grant(p, RANK_AT[ri] + Math.floor(Math.random() * 5)); p.born = RANKS[ri]; save.garden.pets.push(p); save.garden.starterUp = 1; } /* the first Clanker is a good one: C or B rank */
   if (save.garden.pets.length && !save.garden.starterUp) { save.garden.starterUp = 1; const p0 = save.garden.pets[0]; if (petTotal(p0) < RANK_AT[2]) grant(p0, RANK_AT[2] + Math.floor(Math.random() * 5) - petTotal(p0)); } /* older saves: the first Clanker is lifted to C rank once */
+  if (!save.garden.lift130) { save.garden.lift130 = 1; const to = [3, 2, 4, 3, 2, 4, 3, 2]; save.garden.pets.forEach((p, i) => { const min = RANK_AT[to[i % 8]] + i % 3; if ((p.born === 'D' || p.born === 'E') && petTotal(p) < min) { grant(p, min - petTotal(p)); p.born = RANKS[to[i % 8]]; } }); } /* older saves: seeds used to give D after D, so those Clankers are lifted once to a mix of C, B and A */
   const g = save.garden; if (!g.seeds) g.seeds = { sprout: 0, silver: 0, gold: 0 }; if (!Array.isArray(g.plots)) g.plots = Array(PLOTS).fill(null);
   if (g.eggs > 0) { g.seeds.sprout += g.eggs; g.eggs = 0; } /* seeds found out in the levels land in the seed bag */
   return save.garden;
@@ -104,6 +105,7 @@ export function plantSeed(i, id) { const g = gardenState(); if (g.plots[i] || !(
 export const plotLeft = (pl) => pl ? Math.max(0, pl.t + pl.ms - Date.now()) : 0;
 /* pluck a grown seed: a new Clanker, born at a rank rolled from the seed's odds, its first skill points shared out at random */
 export function pluck(i) { const g = gardenState(), pl = g.plots[i]; if (!pl || plotLeft(pl) > 0 || g.pets.length >= MAX_PETS) return null; const sd = SEEDS.find((x) => x.id === pl.seed) || SEEDS[0], roll = Math.random() * 100; let acc = 0, ri = 0; for (let k = 0; k < 6; k++) { acc += sd.odds[k]; if (roll < acc) { ri = k; break; } }
+  if (RANKS[ri] === g.lastBorn) ri += ri < 5 ? 1 : -1; g.lastBorn = RANKS[ri]; /* two seeds in a row never give the same rank */
   const p = newPet(g.pets.length), kind = (g.kinds || []).shift(); if (kind) { p.kind = kind; p.hue = { cloud: 1, ember: 5, storm: 2 }[kind] ?? p.hue; }
   grant(p, RANK_AT[ri] + (ri ? Math.floor(Math.random() * 4) : 0));
   p.born = RANKS[ri]; g.plots[i] = null; g.pets.push(p); persist(); return p; }
@@ -250,13 +252,19 @@ export class Garden {
     this.hold = null;
     if (!this.keeper && ROBOT) { const k = this.keeper = makePet({ name: 'Keeper', cat: 9, hue: 3, zoom: 6, hop: 6, chomp: 6, heart: 8, wins: 0 }); k.position.set(STORE_X, 0.4, STORE_Z + 1.4); this.group.add(k); base(k, 'Idle'); }
     if (this.pets) for (const p of this.pets) p.m.removeFromParent();
-    this.pets = gardenState().pets.map((p, i) => { const m = makePet(p), a = i / MAX_PETS * TAU; m.position.set(Math.cos(a) * 6, 0, Math.sin(a) * 4 - 3); this.group.add(m); return { p, m, tx: m.position.x, tz: m.position.z, wait: Math.random() * 2, hop: 0 }; });
+    this.pets = gardenState().pets.map((p, i) => { const m = makePet(p), a = i / MAX_PETS * TAU; if (i === 0) m.position.set(2.3, 0, -5.6); /* the first one waits right beside Chad, in view */ else m.position.set(Math.cos(a) * 6, 0, Math.sin(a) * 4 - 3); this.group.add(m); return { p, m, tx: m.position.x, tz: m.position.z, wait: Math.random() * 2, hop: 0 }; });
     this.sel = Math.min(this.sel, this.pets.length - 1);
   }
   select(i) { this.sel = i; const a = this.pets[i], c = this.chad; if (a) { a.hop = 0.6; anim(a.m, 'Wave'); if (c && !a.held && !a.fly && !this.busy()) { a.tx = c.position.x + 1.6; a.tz = c.position.z + 0.4; a.wait = 5; } } } /* picked from the tabs: it comes running over to Chad */
   emote(n) { const a = this.pets[this.sel]; if (a) anim(a.m, n); }
   refresh(i = this.sel) { const a = this.pets[i]; if (!a) return; const pos = a.m.position.clone(), ry = a.m.rotation.y; a.m.removeFromParent(); a.m = makePet(a.p); a.m.position.copy(pos); a.m.rotation.y = ry; this.group.add(a.m); a.hop = 0.5; anim(a.m, ['Yes', 'ThumbsUp', 'Jump'][Math.floor(Math.random() * 3)]); }
-  pointer(kind, e) { if (this.busy()) return; /* the Clanker games play themselves: how well it does comes from its rank and skills */
+  pointer(kind, e) {
+    if (this.catchG) { const C = this.catchG; /* drag anywhere: the Clanker runs with your finger. Let go and it helps itself again */
+      if (kind === 'down') { C.d0 = { x: e.clientX, at: C.x }; C.hand = 1.2; } else if (kind === 'move' && C.d0) { C.hand = 1.2; C.tx = Math.max(-6, Math.min(6, C.d0.at + (e.clientX - C.d0.x) / (this.g.w || innerWidth) * 11)); } else if (kind === 'up') C.d0 = null; return; }
+    if (kind === 'down' && this.race) { const R = this.race; if (R.t > 0 && !R.runners[0].done && R.cheers > 0 && R.burst <= 0.2) { R.cheers--; R.burst = 0.9; sfx.boost && sfx.boost(); haptic(15); this.onChange(); } return; }
+    if (kind === 'down' && this.fight) { const F = this.fight; if (!F.over && F.t > 0) { F.pow = Math.min(1, (F.pow || 0) + 0.09); sfx.tick(); haptic(6); this.onChange(); } return; }
+    if (kind === 'down' && this.dance) { const D = this.dance, n = D.notes.find((q) => !q.done && !q.tap && Math.abs(q.t - D.t) < 0.24); if (n) { n.tap = true; sfx.tick(); haptic(10); } return; }
+    if (this.busy()) return; /* the Clanker games play themselves: how well it does comes from its rank and skills */
     /* walking: drag anywhere like a joystick; a quick tap throws what Chad is carrying, or pets the Clanker next to him */
     if (kind === 'down') { this.joy0 = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; this.joy = { x: 0, y: 0 }; }
     else if (kind === 'move' && this.joy0) { const dx = e.clientX - this.joy0.x, dy = e.clientY - this.joy0.y, d = Math.hypot(dx, dy); this.joy0.far = Math.max(this.joy0.far, d); const k = d < 10 ? 0 : Math.min(1, d / 60) / d; this.joy = { x: dx * k, y: dy * k }; }
@@ -268,7 +276,7 @@ export class Garden {
     const runners = [{ a: me, p: me.p, mine: true }, ...[0, 1, 2].map((k) => { const p = mk(k), m = makePet(p); this.group.add(m); return { a: { p, m }, p, rival: true }; })];
     runners.forEach((r, i) => { r.x = -15; r.z = 3.6 + i * 2.2; r.v = 0; r.done = 0; r.form = 0.975 + Math.random() * 0.05; r.a.m.position.set(r.x, 0, r.z); r.a.m.rotation.y = Math.PI / 2; });
     for (const h of this.hurdles) h.visible = true; this.stadium.visible = true; for (const r of runners) base(r.a.m, 'Idle');
-    this.race = { cup, runners, t: -2.2, cheers: 2 + Math.floor(me.p.heart / 4) + Math.min(2, Math.floor((me.p.bond || 0) / 10)), burst: 0, placed: 0, said: 4 }; this.onChange();
+    this.race = { cup, runners, t: -2.2, cheers: 4 + Math.floor(me.p.heart / 4) + Math.min(2, Math.floor((me.p.bond || 0) / 10)), burst: 0, placed: 0, said: 4 }; this.onChange();
   }
   // ---- karate: the pets fight by themselves; stats decide it, and a well-timed cheer doubles the next hit
   startFight() {
@@ -286,10 +294,10 @@ export class Garden {
       if (F.t < 0 || F.over) continue;
       me.t -= dt; if (me.t > 0) continue; me.t = Math.max(0.4, 0.95 - me.p.zoom * 0.028) * (0.85 + Math.random() * 0.3); me.lunge = 1; anim(me.m, 'Punch');
       if (Math.random() < Math.min(0.5, him.p.hop * 0.025)) { him.hopT = 1; anim(him.m, 'Jump'); continue; }
-      let dmg = (9 + me.p.chomp * 1.1) * (1 + 0.06 * rankIdx(me.p)); const crit = Math.random() < 0.08 + me.p.heart * 0.015; if (crit) { dmg *= 2; if (mine) { F.x2 = 0.7; sfx.boost && sfx.boost(); } } /* a big hit now and then: more Heart, more of them */ him.hp = Math.max(0, him.hp - dmg); sfx.bonk && sfx.bonk(); haptic(12); this.onChange();
+      let dmg = (9 + me.p.chomp * 1.1) * (1 + 0.06 * rankIdx(me.p)); const crit = Math.random() < 0.08 + me.p.heart * 0.015; const big = mine && (F.pow || 0) >= 0.99; if (big) F.pow = 0; if (crit || big) { dmg *= 2; if (mine) { F.x2 = 0.7; sfx.boost && sfx.boost(); } } /* a big hit now and then: more Heart, more of them */ him.hp = Math.max(0, him.hp - dmg); sfx.bonk && sfx.bonk(); haptic(12); this.onChange();
       if (him.hp <= 0) { F.over = 2.2; F.won = mine; if (him.m.userData.robot) anim(him.m, 'Death'); else him.m.rotation.z = 1.4; base(me.m, 'Dance'); const gd = gardenState(); F.prize = mine ? 100 + 40 * F.belt : 20; save.coins += F.prize; if (mine) { gd.belt = F.belt + 1; me.p.wins++; sfx.win && sfx.win(); } persist(); this.onChange(); }
     }
-    this.camT.set(0, 4.2, 14.5); this.look.set(0, 1.4, 7);
+    this.camT.set(0, 5, innerWidth < innerHeight ? 19.5 : 14.5); this.look.set(0, 1.4, 7);
     if (F.over && (F.over -= dt) <= 0) { this.dojo.visible = false; F.b.m.removeFromParent(); this.fight = null; this.build(); this.onRaceEnd(F.won ? 1 : 2, F.prize); this.onChange(); }
   }
   busy() { return !!(this.race || this.fight || this.dance || this.catchG); }
@@ -311,8 +319,8 @@ export class Garden {
     const n0 = Math.ceil(-D.t); if (D.t < 0 && n0 < D.said) { D.said = n0; sfx.tick && sfx.tick(); this.count = n0; this.onChange(); } else if (D.t >= 0 && D.said > 0) { D.said = 0; this.count = 0; sfx.go && sfx.go(); base(D.me.m, 'Dance'); base(D.om, 'Dance'); this.onChange(); }
     for (const n of D.notes) {
       const dtn = n.t - D.t; if (!n.done) { n.m.visible = dtn < 2 && dtn > -0.3; const k = Math.max(0, dtn) / 2; n.m.position.set(Math.sin(n.t * 3) * 0.6 * k, 1.1 + k * 7, 8.2); n.m.scale.setScalar(1 + Math.max(0, 0.2 - Math.abs(dtn)) * 2); }
-      if (!n.done && dtn <= 0) { n.m.visible = false; D.jt = 0.6;
-        if (Math.random() < D.hit) { n.done = 1; D.combo++; const perfect = Math.random() < D.perfect;
+      if (!n.done && dtn <= -0.12) { /* a touch late still counts */ n.m.visible = false; D.jt = 0.6;
+        if (n.tap || Math.random() < D.hit) { n.done = 1; D.combo++; const perfect = n.tap || Math.random() < D.perfect;
           if (perfect) { D.score += 100 + 10 * Math.min(D.combo, 20); D.judge = D.combo >= 5 ? `PERFECT ×${D.combo}!` : 'PERFECT!'; sfx.coin ? sfx.coin() : sfx.tick(); haptic(10); anim(D.me.m, ['Jump', 'ThumbsUp', 'Wave', 'Yes'][D.combo % 4]); this.flash(n.t); }
           else { D.score += 50 + 5 * Math.min(D.combo, 20); D.judge = 'GOOD'; sfx.tick(); }
           D.best = Math.max(D.best, D.combo); }
@@ -323,7 +331,7 @@ export class Garden {
     this.ringM.material.color.setHSL((t * 0.2) % 1, 0.9, 0.6); this.ringM.scale.setScalar(1 + Math.max(0, 0.15 - Math.min(...D.notes.filter((n) => !n.done).map((n) => Math.abs(n.t - D.t)), 9)) * 2);
     this.mball.rotation.y += dt * 1.5; for (const [i, sp] of this.discoSpots.entries()) { sp.rotation.z = Math.sin(t * 1.3 + i * 2) * 0.5; sp.rotation.x = Math.cos(t * 1.1 + i) * 0.3; }
     if (D.t > 0) { const beat = Math.abs(Math.sin(t * 5.2)); for (const [i, tl] of this.discoTiles.entries()) tl.position.y = 0.06 + ((i + Math.floor(t * 2.6)) % 3 === 0 ? beat * 0.06 : 0); }
-    this.camT.set(0, 3.6, 16); this.look.set(0, 2.2, 7);
+    this.camT.set(0, 4, innerWidth < innerHeight ? 20 : 16); this.look.set(0, 2.2, 7);
     if (!D.over && D.notes.every((n) => n.done && n.r)) { D.over = 2.6; D.won = D.score >= D.rs; const gd = gardenState(); D.prize = D.won ? 90 + 35 * D.lv : 20; save.coins += D.prize; if (D.won) { gd.dance = D.lv + 1; D.me.p.wins++; base(D.me.m, 'Dance'); base(D.om, 'Idle'); anim(D.om, 'No'); sfx.win && sfx.win(); } else { base(D.om, 'Dance'); base(D.me.m, 'Idle'); anim(D.me.m, 'No'); } persist(); this.onChange(); }
     if (D.over && (D.over -= dt) <= 0) { for (const n of D.notes) n.m.removeFromParent(); D.om.removeFromParent(); this.disco.visible = false; this.dance = null; this.build(); this.onRaceEnd(D.won ? 1 : 2, D.prize); this.onChange(); }
   }
@@ -337,16 +345,17 @@ export class Garden {
   updateCatch(dt, t) {
     const C = this.catchG; C.t += dt; C.jt = Math.max(0, C.jt - dt);
     const n0 = Math.ceil(-C.t); if (C.t < 0 && n0 < C.said) { C.said = n0; sfx.tick && sfx.tick(); this.count = n0; this.onChange(); } else if (C.t >= 0 && C.said > 0) { C.said = 0; this.count = 0; sfx.go && sfx.go(); this.onChange(); }
-    if (C.t >= 0 && !C.over && (C.aiT -= dt) <= 0) { C.aiT = C.think; /* the Clanker chases the snacks by itself: a better rank is faster, aims truer and spots the rusty bolts */
+    if (C.d0) C.hand = 1.2; C.hand = Math.max(0, (C.hand || 0) - dt);
+    if (C.t >= 0 && !C.over && !C.hand && (C.aiT -= dt) <= 0) { C.aiT = C.think; /* the Clanker chases the snacks by itself: a better rank is faster, aims truer and spots the rusty bolts */
       let best = null, bs = 1e9; for (const it of C.items) { if (it.gone || it.bad || it.m.position.y < 2.2) continue; const tFall = (it.m.position.y - 1.6) / it.v, need = Math.abs(it.m.position.x - C.x) - 1.0; if (need > C.speed * tFall) continue; if (tFall < bs) { bs = tFall; best = it; } }
-      if (best) { if (best.aim === undefined) best.aim = (Math.random() - 0.5) * C.err * 2; C.tx = Math.max(-8, Math.min(8, best.m.position.x + best.aim)); }
-      for (const it of C.items) { if (it.gone || !it.bad || it.m.position.y > 6.5 || it.m.position.y < 0.8) continue; if (it.seen === undefined) it.seen = Math.random() < C.aware; if (it.seen && Math.abs(it.m.position.x - C.tx) < 1.7) { const side = C.x >= it.m.position.x ? 1 : -1; C.tx = Math.max(-8, Math.min(8, it.m.position.x + side * 2.3)); if (Math.abs(C.tx - it.m.position.x) < 1.7) C.tx = it.m.position.x - side * 2.3; } } }
-    const me = C.me.m, dx = C.tx - C.x, sp = C.speed; C.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt); me.position.x = C.x; me.rotation.y = Math.abs(dx) > 0.3 ? Math.sign(dx) * 1.2 : me.rotation.y * 0.85; if (!C.over) base(me, Math.abs(dx) > 0.3 ? 'Running' : 'Idle');
+      if (best) { if (best.aim === undefined) best.aim = (Math.random() - 0.5) * C.err * 2; C.tx = Math.max(-6, Math.min(6, best.m.position.x + best.aim)); }
+      for (const it of C.items) { if (it.gone || !it.bad || it.m.position.y > 6.5 || it.m.position.y < 0.8) continue; if (it.seen === undefined) it.seen = Math.random() < C.aware; if (it.seen && Math.abs(it.m.position.x - C.tx) < 1.7) { const side = C.x >= it.m.position.x ? 1 : -1; C.tx = Math.max(-6, Math.min(6, it.m.position.x + side * 2.3)); if (Math.abs(C.tx - it.m.position.x) < 1.7) C.tx = it.m.position.x - side * 2.3; } } }
+    const me = C.me.m, dx = C.tx - C.x, sp = C.hand ? Math.max(13, C.speed) : C.speed; C.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt); me.position.x = C.x; me.rotation.y = Math.abs(dx) > 0.3 ? Math.sign(dx) * 1.2 : me.rotation.y * 0.85; if (!C.over) base(me, Math.abs(dx) > 0.3 ? 'Running' : 'Idle');
     if (C.t >= 0 && !C.over) {
       C.next -= dt; if (C.next <= 0) { const prog = Math.min(1, C.t / C.T), bad = Math.random() < 0.16 + prog * 0.14;
         let m; if (bad) { m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshLambertMaterial({ color: 0x6a5a4e, emissive: 0x401000, flatShading: true })); }
         else { const id = ['donut', 'apple', 'pizza', 'burger', 'cake', 'hotdog', 'taco', 'candy', 'pretzel', 'croissant'][Math.floor(Math.random() * 10)]; try { m = makeThing(id); const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), big = Math.max(sz.x, sz.y, sz.z) || 1; m.scale.setScalar(1.25 / big); } catch (er) { m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffb020 })); } }
-        m.position.set((Math.random() * 2 - 1) * 8, 11, 8); this.group.add(m); C.items.push({ m, bad, v: 3.2 + prog * 4 + Math.random() * 1.5, spin: Math.random() * 4 - 2 }); C.next = Math.max(0.28, 0.75 - prog * 0.45) * (0.7 + Math.random() * 0.6); }
+        m.position.set((Math.random() * 2 - 1) * 6, 11, 8); this.group.add(m); C.items.push({ m, bad, v: 3.2 + prog * 4 + Math.random() * 1.5, spin: Math.random() * 4 - 2 }); C.next = Math.max(0.28, 0.75 - prog * 0.45) * (0.7 + Math.random() * 0.6); }
       if (C.t > C.T || C.hearts <= 0) { C.over = 2.6; const gd = gardenState(), sn = Math.floor(C.got / 5); C.won = C.got >= C.goal; C.prize = C.got * 4 + (C.won ? 50 + 30 * C.lv : 0); if (C.won) { gd.catchLv = Math.max(gd.catchLv || 0, C.lv + 1); C.me.p.wins++; } C.snacks = sn; save.coins += C.prize; gd.snacks = (gd.snacks || 0) + sn; gd.catchBest = Math.max(gd.catchBest || 0, C.got); persist(); base(me, C.won ? 'Dance' : 'Idle'); if (!C.won) anim(me, 'No'); else sfx.win && sfx.win(); this.onChange(); }
     }
     for (const it of C.items) { if (it.gone) continue; it.m.position.y -= it.v * dt; it.m.rotation.y += it.spin * dt; it.m.rotation.x += it.spin * 0.5 * dt;
@@ -355,7 +364,7 @@ export class Garden {
         C.jt = 0.6; this.onChange(); }
       else if (it.m.position.y < -1) { it.gone = 1; it.m.removeFromParent(); } }
     C.items = C.items.filter((it) => !it.gone);
-    this.camT.set(0, 4.4, 18.5); this.look.set(0, 3.4, 7);
+    this.camT.set(Math.abs(C.x) > 1 ? C.x * 0.85 : 0, 4.4, 18.5); this.look.set(this.camT.x, 3.4, 7); // the view follows the Clanker, so it never runs off a phone screen
     if (C.over && (C.over -= dt) <= 0) { for (const it of C.items) it.m.removeFromParent(); this.stadium.visible = false; this.catchG = null; this.build(); this.onRaceEnd(C.won ? 1 : 2, C.prize); this.onChange(); }
   }
   update(dt, t) {
@@ -418,6 +427,11 @@ export class Garden {
     save.coins += prize; persist(); R.over = 2.4; R.place = place; R.prize = prize; this.onChange();
   }
   endRace() { const R = this.race; if (!R) return; for (const r of R.runners) if (r.rival) r.a.m.removeFromParent(); for (const h of this.hurdles) h.visible = false; this.race = null; this.stadium.visible = false; this.build(); this.onRaceEnd(R.place, R.prize, R.tokens, R.ball); this.onChange(); }
+  /* leave a Clanker game half way: nothing won, nothing lost */
+  quit() {
+    if (this.catchG) { for (const it of this.catchG.items) it.m.removeFromParent(); this.catchG = null; }
+    this.race = this.fight = this.dance = null; this.count = 0;
+  }
   dispose(g) {
     this.group.removeFromParent();
     g.scene.background = this.old.bg; if (g.scene.fog && this.old.fogN != null) { g.scene.fog.near = this.old.fogN; g.scene.fog.far = this.old.fogF; g.scene.fog.color.setHex(this.old.fogC); }

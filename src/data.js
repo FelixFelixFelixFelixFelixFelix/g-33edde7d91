@@ -792,12 +792,14 @@ export function cityOutro(ci) {
   return [{ emoji: '😋', title: `${c.city}: glugged!`, cap: lore[2], sky, art: { k: 'outro', ci } }, { emoji: '🧳', title: 'Onward!', cap: `${c.city} was inside the ball now. Chad wiped his mouth, looked at the map, and rolled on.`, sky, art: { k: 'onward', ci } }];
 }
 /** story slides for tour stop ci: [{emoji, title, cap, sky}] */
+/* what the last stage there really asks for (Japan ends on Mount Fuji, not on Tokyo Tower) */
+function lastSight(c) { const p = CITY_PLAN[c.city], z = p && p[p.length - 1]; return (z && z.hunt && z.hunt.sight) || c.sight; }
 export function cityStory(ci) {
   const c = TOUR[ci], s = CITY_STORY[c.city]; if (!s) return [];
   const w = WORLDS[c.world], hex = (n) => '#' + n.toString(16).padStart(6, '0'), sky = `linear-gradient(${hex(w.sky[0])}, ${hex(w.sky[1])})`;
   const lore = CITY_LORE[c.city];
   return [{ emoji: s[0], title: c.city, cap: s[1], sky, art: { k: 'arrive', ci } }, ...(lore ? [{ emoji: '📜', title: `${c.city}: a little history`, cap: lore[0], sky, art: { k: 'history', ci, old: c.country !== 'Space' } }] : []), { emoji: s[0], title: c.city, cap: s[2], sky, art: { k: 'meet', ci } }, ...(lore ? [{ emoji: '🤤', title: 'Why glug it?', cap: lore[1].replace(/^Why glug it\? /, ''), sky, art: { k: 'why', ci } }] : []),
-    { emoji: '🔮', title: c.city, cap: `${cityLen(ci)} levels. Start small, grow huge, and on the last one glug ${c.sight}!`, sky, art: { k: 'goal', ci } }];
+    { emoji: '🔮', title: c.city, cap: `${cityLen(ci)} levels. Start small, grow huge, and on the last one glug ${lastSight(c)}!`, sky, art: { k: 'goal', ci } }];
 }
 export const COMIC = [
   { img: 'comic_1', art: { k: 'intro', step: 0, world: 0 }, cap: 'Chad was a regular kid. Regular house. Regular dog. Regular Tuesday.' },
@@ -864,7 +866,7 @@ export const UNLOCK_ALL = false;
 export function chapterOpen(ch, save) { if (UNLOCK_ALL) return true; for (let k = 0; k < ch; k++) if (!chapterDone(k, save)) return false; return true; }
 export function placesDone(save) { return ACTIVE.filter((c) => placeDone(c, save)); }
 export function firstPlace(ch) { const c = CHAPTERS[ch]; if (ch === 0 && FC >= 0 && c.includes(TOUR[FC].city)) return TOUR[FC].city; return c[0]; }
-export function placeOpen(city, save) { if (UNLOCK_ALL && chapterOf(city) >= 0) return true; const ch = chapterOf(city); if (ch < 0 || !chapterOpen(ch, save)) return false; return city === firstPlace(ch) || (save.unlocked || []).includes(city) || placeDone(city, save); }
+export function placeOpen(city, save) { if (UNLOCK_ALL && chapterOf(city) >= 0) return true; const ch = chapterOf(city); if (ch >= 0 && city === firstCity()) return true; /* the city you picked at the start never locks */ if (ch < 0 || !chapterOpen(ch, save)) return false; return city === firstPlace(ch) || (save.unlocked || []).includes(city) || placeDone(city, save); }
 export function picksLeft(save) { return Math.max(0, placesDone(save).length - (save.unlocked || []).length); }
 export function levelOpen(i, save) { if (UNLOCK_ALL) return true; const d = getLevel(i); if (d.place === undefined) return i <= save.level; if (!placeOpen(d.place, save)) return false; const ix = placeLevels(d.place), k = ix.indexOf(i); return k <= 0 || (save.stars[ix[k - 1]] || 0) > 0; }
 /** the level the Play button should start: the next unbeaten stage of the place you were last in, or of any open place */

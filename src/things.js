@@ -323,5 +323,6 @@ export function sizeLabel(r) {
   const d = r * 2;
   if (d < 1) return `${Math.round(d * 100)} cm`;
   if (d < 10) return `${d.toFixed(1)} m`;
+  if (d >= 10000) return `${Math.round(d / 1000).toLocaleString('en')} km`;
   return `${Math.round(d)} m`;
 }

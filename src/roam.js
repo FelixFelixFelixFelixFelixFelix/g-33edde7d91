@@ -11,17 +11,17 @@ const wrap = (a) => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Ma
 export const TURN = 0.5; // radians of turn per unit of steer
 
 export class Roam {
-  constructor(game, { U, local = [], ground = 0x7ccf5a, force = [], seed = 1, hunt = null }) {
-    this.g = game; this.U = U; this.hunt = hunt; this.t = 0; this.endT = -1;
+  constructor(game, { U, local = [], ground = 0x7ccf5a, force = [], seed = 1, hunt = null, free = false, last = false }) {
+    this.g = game; this.U = U; this.hunt = hunt; this.endless = free; this.last = last; this.used = {}; this.t = 0; this.endT = -1;
     let sd = (seed * 9301 + 49297) % 233280; this.rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     this.group = new THREE.Group(); game.scene.add(this.group);
-    const R = this.R = hunt ? Math.max(U * 46, this.speed(U) * 5) : Math.max(U * 21, this.speed(U) * 3.5);
-    this.x = 0; this.z = 0; this.h = 0; this.camH = 0;
+    const R = this.R = free ? Math.max(U * 28, this.speed(U) * 2.6) : hunt ? Math.max(U * 46, this.speed(U) * 5) : Math.max(U * 21, this.speed(U) * 3.5);
+    this.x = 0; this.h = 0; this.camH = 0;
+    this.z = hunt && hunt.center !== false ? R * 0.72 : 0; // the big sight stands in the middle: start at the edge, looking at it
     this.items = [];
-    this.buildIsland(R, ground);
-    this.populate(local, force);
+    if (free) { this.buildLand(R); this.populateLand(); }
+    else { this.buildIsland(R, ground); this.populate(local, force); }
     // no guardian monster in the circle levels: just glug the city
-    if (hunt && hunt.center !== false) { this.z = R * 0.72; this.camH = this.h = 0; } // the big sight stands in the middle: start at the edge, looking at it
   }
   // The Guardian: a spiky giant that patrols the main landmark. Pop its three glowing weak spots and it shrinks, dizzy, small enough to glug.
   makeBoss() {
@@ -57,7 +57,45 @@ export class Roam {
         g.fx.shake(0.9); g.fx.pop('SQUISHED!', g.gob.position, 'hurt'); sfx.bonk(); haptic(50); }
     }
   }
-  speed(rad) { return Math.min(this.g.speedFor(rad) * 0.8, rad * 14 + 3); }
+  speed(rad) { return Math.min(this.g.speedFor(rad) * 0.8, rad * 14 + 3) * (this.endless && rad > 1 ? 1.25 : 1); }
+  finish() { if (this.endT < 0) { this.endT = 0; sfx.win(); } }
+
+  // ---- Free Roam: one square of land, four districts with wide avenues between them, repeated for ever in every direction
+  buildLand(R) {
+    const N = 2048, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), rnd = this.rnd, H = N / 2, px = N / (2 * R);
+    const zones = [[0, 0, '#a9b3bd'], [H, 0, '#7ccf5a'], [0, H, '#f3dc9c'], [H, H, '#dba25c']];
+    for (const [a, b, col] of zones) { x.fillStyle = col; x.fillRect(a, b, H, H); const base = new THREE.Color(col);
+      for (let i = 0; i < 9000; i++) { x.fillStyle = base.clone().multiplyScalar(0.86 + rnd() * 0.26).getStyle(); const s = 2 + rnd() * 5; x.fillRect(a + rnd() * H, b + rnd() * H, s, s); } }
+    x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 3; for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(i * H / 12, 0); x.lineTo(i * H / 12, H); x.moveTo(0, i * H / 12); x.lineTo(H, i * H / 12); x.stroke(); } // paving in the town
+    const w = this.lane * 2 * px, road = (p, up) => { const bar = (col, k) => { x.fillStyle = col; up ? x.fillRect(p - w * k / 2, 0, w * k, N) : x.fillRect(0, p - w * k / 2, N, w * k); }; bar('#f4efe2', 1.14); bar('#4a5160', 1); x.fillStyle = '#ffe27a'; for (let i = 0; i < 32; i++) up ? x.fillRect(p - 4, i * N / 32 + 12, 8, N / 64) : x.fillRect(i * N / 32 + 12, p - 4, N / 64, 8); };
+    for (const p of [0, H, N]) { road(p, true); road(p, false); }
+    x.fillStyle = '#4a5160'; for (const a of [0, H, N]) for (const b of [0, H, N]) x.fillRect(a - w / 2, b - w / 2, w, w);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+    const m = this.land = new THREE.Mesh(new THREE.PlaneGeometry(R * 6, R * 6), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; this.group.add(m); this.landTex = t;
+  }
+  get lane() { return this.U * 2.2 + 0.7; }
+  populateLand() {
+    const U = this.U, R = this.R, rnd = this.rnd, L = this.lane; this.big = []; this.lmN = 0; this.mainR = 0;
+    const all = THING_IDS.filter((id) => id !== 'world' && !THINGS[id].sky && id !== 'chadsign'), of = (...cats) => all.filter((id) => cats.includes(THINGS[id].cat) && !THINGS[id].lm);
+    const beach = ['beachball', 'surfer', 'flamingo', 'ship', 'whale', 'lighthouse', 'alligator', 'toucan', 'parrot', 'icecream', 'kiosk', 'foodtruck', 'bench', 'shop', 'scooter'].filter((id) => THINGS[id]);
+    const pools = [of('street', 'vehicle', 'person', 'building'), of('nature', 'critter', 'toy', 'snack'), beach.concat(of('snack', 'toy')), of('critter', 'nature', 'person').concat(all.filter((id) => THINGS[id].lm))];
+    const zone = (x, z) => (z > 0 ? 2 : 0) + (x > 0 ? 1 : 0);
+    const free = (x, z, r) => { if (Math.hypot(x, z) < U * 3 + r) return false; if (r > U * 0.6) for (const v of [Math.abs(x), Math.abs(z)]) if (v < L + r || R - v < L + r) return false; /* the avenues stay clear */ for (const b of this.big) if (Math.hypot(x - b.x, z - b.z) < (r + b.r) * 0.9 + (r > U ? U * 2.2 : 0)) return false; return true; };
+    const spot = (r) => { for (let k = 0; k < 14; k++) { const x = (rnd() * 2 - 1) * R, z = (rnd() * 2 - 1) * R; if (free(x, z, r)) return [x, z]; } return null; };
+    if (this.last) { const r = U * 4.5, p = R * 0.5, it = this.put('world', r, p, p, 0, { world: true }); it.mesh.position.y = 0; this.big.push({ x: p, z: p, r }); }
+    for (const [c, k] of [[3.4, 8], [2.3, 14], [1.6, 22], [1.05, 34], [0.75, 44]]) for (let j = 0; j < k; j++) { const r = U * c * (0.85 + rnd() * 0.35), p = spot(r); if (!p) continue; this.big.push({ x: p[0], z: p[1], r }); this.put(this.pick(r, pools[zone(p[0], p[1])]), r, p[0], p[1]); }
+    for (const [ax, az] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) for (let k = 0; k < 14; k++) { const d = U * (5 + k * 1.7), w = Math.sin(k * 0.7) * L * 0.55, r = U * (0.2 + (k % 4) * 0.09), x = ax * d + az * w, z = az * d + ax * w; if (d < R) this.put(this.pick(r, pools[k % 4]), r, x, z); } // a winding trail of small things down every avenue, so there is something to chase from the first second
+    let guard = 0; while (this.items.length < 520 && guard++ < 900) { // little rows, rings and crowds of small things
+      const r = U * (0.12 + rnd() * 0.5), p = spot(r * 3); if (!p) continue; const id = this.pick(r, pools[zone(p[0], p[1])]), k = r < U * 0.35 ? 3 + Math.floor(rnd() * 5) : 1 + Math.floor(rnd() * 3), a0 = rnd() * TAU, row = rnd() < 0.5, gap = r * 2.4 + U * 0.3;
+      for (let i = 0; i < k; i++) { const a = a0 + i / k * TAU, d = gap * k / TAU + r, x = p[0] + (row ? Math.cos(a0) * i * gap : Math.cos(a) * d), z = p[1] + (row ? Math.sin(a0) * i * gap : Math.sin(a) * d), j = r * (0.85 + rnd() * 0.3); if (Math.abs(x) < R && Math.abs(z) < R && free(x, z, j)) this.put(id, j, x, z); } }
+    for (let f = 0; f < 3; f++) { const cx = (rnd() - 0.5) * R, cz = (rnd() - 0.5) * R, rad = U * (4 + rnd() * 4), w = f % 2 ? 0.6 : -0.6; for (let j = 0; j < 5; j++) this.put('seagull', U * (0.3 + rnd() * 0.25), cx, cz, U * (2.3 + f * 0.9), { orbit: { cx, cz, rad, a: j / 5 * TAU, w } }); }
+    this.total = this.items.length;
+  }
+  // the land has no edge: whatever falls a whole world behind comes round again in front, out in the haze where nobody sees it
+  wrapLand() {
+    const W = this.R * 2; this.land.position.set(Math.round(this.x / W) * W, 0, Math.round(this.z / W) * W);
+    for (const it of this.items) { if (!it.alive || it.eatT > 0) continue; const o = it.orbit || it, kx = it.orbit ? 'cx' : 'x', kz = it.orbit ? 'cz' : 'z', mx = Math.round((this.x - o[kx]) / W) * W, mz = Math.round((this.z - o[kz]) / W) * W; if (mx || mz) { o[kx] += mx; o[kz] += mz; if (!it.orbit) { it.mesh.position.x = it.x; it.mesh.position.z = it.z; } } }
+  }
 
   buildIsland(R, ground) {
     const g = this.group, toon = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -67,7 +105,7 @@ export class Roam {
     const under = new THREE.Mesh(new THREE.ConeGeometry(R * 0.9, R * 0.8, 14), toon(0x9a6a3a)); under.rotation.x = Math.PI; under.position.y = -R * 0.49; g.add(under);
     // the paths, stripes and flower beds are painted into the lawn texture
     // a rim of puffy clouds, and more drifting far off: this island floats
-    const puff = (x, y, z, s) => { const c = cloudSprite(s * 3.2, 0xffffff, this.rnd() < 0.5); c.position.set(x, y + s * 0.5, z); g.add(c); };
+    const puff = (x, y, z, s) => { const c = cloudSprite(s * 3.2, 0xffffff, this.rnd() < 0.5); c.position.set(x, y + s * 0.5, z); g.add(c); (this.puffs || (this.puffs = [])).push([c, s]); };
     for (let k = 0; k < 22; k++) { const a = k / 22 * TAU; puff(Math.cos(a) * R * 1.04, -R * 0.03, Math.sin(a) * R * 1.04, R * (0.07 + this.rnd() * 0.05)); }
     for (let k = 0; k < 16; k++) { const a = this.rnd() * TAU, d = R * (1.5 + this.rnd() * 2.2); puff(Math.cos(a) * d, -R * (0.2 + this.rnd() * 0.5), Math.sin(a) * d, R * (0.12 + this.rnd() * 0.16)); }
   }
@@ -75,8 +113,8 @@ export class Roam {
   // the nearest thing by natural size, scaled to exactly the size wanted
   pick(want, pool) {
     let best = null, bd = 1e9;
-    for (const id of pool) { const d = Math.abs(Math.log(THINGS[id].r / want)) + this.rnd() * 0.5; if (d < bd) { bd = d; best = id; } }
-    return best;
+    for (const id of pool) { const d = Math.abs(Math.log(THINGS[id].r / want)) + this.rnd() * 0.5 + (this.used[id] || 0) * (want > this.U ? 0.4 : 0.16); if (d < bd) { bd = d; best = id; } } /* each time a thing is used it gets less likely: never a field of the same Ferris wheel */
+    this.used[best] = (this.used[best] || 0) + 1; return best;
   }
   put(id, r, x, z, y = 0, extra = {}) {
     const m = makeThing(id); m.scale.setScalar(r); m.rotation.y = this.rnd() * TAU; m.position.set(x, y, z); this.group.add(m);
@@ -86,7 +124,7 @@ export class Roam {
   populate(local, force) {
     const U = this.U, R = this.R, rnd = this.rnd;
     const ground = THING_IDS.filter((id) => id !== 'world' && !THINGS[id].sky && !THINGS[id].lm && THINGS[id].tier < 7), loc = local.filter((id) => THINGS[id] && !THINGS[id].sky);
-    const free = (x, z, r) => { if (Math.hypot(x, z) < U * 2.6 + r || Math.hypot(x, z) > R * 0.93 - r) return false; for (const b of this.big) if (Math.hypot(x - b.x, z - b.z) < (r + b.r) * 0.9) return false; return true; };
+    const free = (x, z, r) => { if (Math.hypot(x, z - this.z) < U * 2.6 + r || (r > U && Math.abs(x) < r + U * 3 && z > this.z && z < this.z + U * 9 + 14 + r) /* nothing big on the spot where Chad lands, or between him and the camera */ || Math.hypot(x, z) > R * 0.93 - r) return false; for (const b of this.big) if (Math.hypot(x - b.x, z - b.z) < (r + b.r) * 0.9) return false; return true; };
     this.big = [];
     const spot = (r) => { for (let k = 0; k < 12; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * R * 0.93, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, r)) return [x, z]; } return null; };
     // the giants and the big ones first (so the crumbs fill in around them), then a smooth ladder down to crumbs
@@ -139,9 +177,12 @@ export class Roam {
     this.t += dt;
     if (this.endT >= 0) return this.ending(dt, t);
     r.time += dt; b.T -= dt;
-    { const n = Math.ceil(b.T); if (n !== this.shownT) { this.shownT = n; const el = document.getElementById('hud-attempt'); if (el) el.textContent = `⏱ ${n}s   ·   DRAG TO ROLL`; }
+    for (const [c, k] of this.puffs || []) c.visible = c.position.distanceToSquared(g.camera.position) > (k * 3.4) ** 2; // a rim cloud never sits on the lens
+    if (this.endless) { this.wrapLand(); if (!this.shownT) { this.shownT = 1; const el = document.getElementById('hud-attempt'); if (el) el.textContent = 'NO CLOCK   ·   PAUSE TO FINISH'; } if (this.shownT === 1 && this.t > 5) { this.shownT = 2; const el = document.getElementById('hud-attempt'); if (el) el.textContent = ''; }
+      if (this.last) b.goal.have = Math.max(b.goal.have, Math.min(99, r.r * 0.85 / (U * 4.5) * 100)); else { b.goal.have = Math.max(b.goal.have, clamp((r.r - U) / (U * 2.2), 0, 1) * 100); if (r.r >= U * 3.2) { g.freeTown(); return; } } }
+    else { const n = Math.ceil(b.T); if (n !== this.shownT) { this.shownT = n; const el = document.getElementById('hud-attempt'); if (el) el.textContent = `⏱ ${n}s   ·   DRAG TO ROLL`; }
       if (n < b.said && (n === 20 || n === 10 || (n <= 5 && n > 0))) { b.said = n; g.fx.banner(n > 5 ? `${n} SECONDS LEFT!` : `${n}!`, 'combo'); sfx.jump(); } }
-    if (b.T <= 0) { g.fx.banner(b.goal.done ? "TIME'S UP!" : b.hunt ? "TIME'S UP!  IT GOT AWAY!" : "TIME'S UP! SO CLOSE!", 'combo'); this.endT = 0; sfx.win(); return; }
+    if (b.T <= 0) { g.fx.banner(r.landmark ? 'STAGE CLEAR!' : b.goal.done ? "TIME'S UP!" : b.hunt ? "IT GOT AWAY! SIDE LANDMARKS GIVE +15s" : "TIME'S UP! SO CLOSE!", 'combo'); this.endT = 0; (r.landmark || b.goal.done ? sfx.win : sfx.bonk)(); return; }
     r.rShown = lerp(r.rShown, r.r, 1 - Math.exp(-dt * 6));
     const rad = r.rShown;
     // a joystick: Chad only rolls while you push. Drag your finger (or the arrow keys) the way you want him to go,
@@ -163,8 +204,10 @@ export class Roam {
     r.invuln = Math.max(0, r.invuln - dt); r.comboT = Math.max(0, r.comboT - dt);
     this.x += this.vx * dt; this.z += this.vz * dt;
     // the cloud rim: it turns you gently back toward the middle
-    { const d = Math.hypot(this.x, this.z), lim = this.R * 0.97 - rad * 0.5;
-      if (d > lim) { this.x *= lim / d; this.z *= lim / d; const nx = this.x / d, nz = this.z / d, out = this.vx * nx + this.vz * nz; if (out > 0) { this.vx -= nx * out; this.vz -= nz * out; } } }
+    if (!this.endless) { const d = Math.hypot(this.x, this.z), lim = this.R * 0.97 - rad * 0.5;
+      if (d > lim) { this.x *= lim / d; this.z *= lim / d; const nx = this.x / d, nz = this.z / d, out = this.vx * nx + this.vz * nz; if (out > 0) { this.vx -= nx * out; this.vz -= nz * out; } this.rimT = 0.7; }
+      this.rimT = Math.max(0, (this.rimT || 0) - dt);
+      if (this.rimT > 0 && iy > 0.1) { const home = Math.atan2(this.x, this.z), k = 1 - Math.exp(-dt * 2.4), a = wrap(home - this.camH), b2 = wrap(home - this.h); if (Math.abs(a) > 0.5) { this.camH += a * k; this.h += b2 * k; } } } // holding forward at the edge swings Chad and the view back to the island, never a long slide along the clouds
     // jumping
     const grav = 30 * Math.max(1, rad / 1.5);
     if (r.jumpQ != null && r.time - r.jumpQ < 0.18 && r.grounded) { r.jumpQ = null; r.grounded = false; r.vy = Math.sqrt(2 * grav * (1.8 + rad * 1.5) * (g.pw.jump || 1)); r.squash = 0.45; sfx.jump(); }
@@ -174,12 +217,13 @@ export class Roam {
     for (const it of this.items) {
       if (it.eatT > 0) { g.swallowAnim(it, dt); continue; }
       if (!it.alive) continue;
+      if (it.r > rad * 0.5) it.mesh.visible = !g.blocksView(it); // whatever stands between the camera and Chad steps out of the picture
       if (it.orbit) { const o = it.orbit; o.a += o.w * dt; it.x = o.cx + Math.cos(o.a) * o.rad; it.z = o.cz + Math.sin(o.a) * o.rad; it.mesh.position.set(it.x, it.y, it.z); it.mesh.rotation.y = -o.a + (o.w > 0 ? Math.PI : 0); }
       const dx = it.x - this.x, dz = it.z - this.z, d = Math.hypot(dx, dz);
       if (d > rad * 3 + it.r * 2 + 6) { continue; }
       if (it.live && !it.orbit) animateThing(it.mesh, dt, t, false);
       const dy = it.y + it.r - r.y;
-      if (canEat(it.r, r.r)) { if (d < rad * 0.95 + it.r * 0.45 && (it.lm || Math.abs(dy) < rad + it.r)) { g.gulp(it); if (it.lm) { if (it.beam) it.beam.visible = false; g.huntGot(it); } } }
+      if (canEat(it.r, r.r)) { if (d < rad * 0.95 + it.r * 0.45 && (it.lm || Math.abs(dy) < rad + it.r)) { g.gulp(it); if (it.world) { r.mega = true; g.flash('#ffffff'); g.fx.shake(1.6); sfx.boom(); g.fx.banner('YOU GLUGGED THE WORLD!', 'combo'); this.finish(); } if (it.lm) { if (it.beam) it.beam.visible = false; g.huntGot(it); } } }
       else if (!it.orbit && d < rad + it.r * 0.7 && r.y - rad < it.r * 1.6) {
         // too big for now: Chad just stops against it (no bounce, no spin-round); steer away to roll on
         const nx = -dx / (d || 1), nz = -dz / (d || 1), into = -(this.vx * nx + this.vz * nz); // how fast Chad is rolling into it
@@ -216,6 +260,7 @@ export class Roam {
     g.tmp.set(this.x + fx * (8 + rad * 3.5), Math.max(0, r.y - rad) + 1.2 + rad * 0.6, this.z + fz * (8 + rad * 3.5));
     g.camLook.lerp(g.tmp, 1 - Math.exp(-dt * 8 * k));
     if (g.scene.fog) { g.scene.fog.near = this.R * 0.9 + rad * 10; g.scene.fog.far = this.R * 3.4 + rad * 40; }
+    if (this.endless && g.scene.fog) { g.scene.fog.color.setHex(0xc9e4f6); g.scene.fog.near = this.R * 0.5 + back; g.scene.fog.far = this.R * 0.96 + back * 0.6; }
     g.camera.far = this.R * 9 + 600;
   }
   // time is up: Chad cheers while the camera swings round him, then the results
@@ -232,5 +277,5 @@ export class Roam {
     g.camLook.lerp(g.tmp2.set(this.x, r.y + rad * 0.6, this.z), 1 - Math.exp(-dt * 6));
     if (this.endT > 1.9 && g.phase === 'roam') { g.fx.burst(g.gob.position, [0xff3e6e, 0xffd23f, 0x39c5ff, 0x8fe03a, 0xffffff], 70, { speed: 8 + rad * 2, size: 0.2 + rad * 0.05, grav: 9, life: 1.4 }); g.finishRun(); }
   }
-  dispose() { this.group.removeFromParent(); this.group.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.id && o.geometry.dispose && (o.geometry.type !== 'BufferGeometry')) o.geometry.dispose(); }); }
+  dispose() { if (this.landTex) this.landTex.dispose(); this.group.removeFromParent(); this.group.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.id && o.geometry.dispose && (o.geometry.type !== 'BufferGeometry')) o.geometry.dispose(); }); }
 }

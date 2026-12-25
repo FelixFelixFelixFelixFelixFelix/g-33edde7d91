@@ -19,14 +19,14 @@ const POOL = [
   { id: 'vehicle', label: (n) => `Glug ${n} cars and trucks`, need: [12, 20, 30], get: (r) => (r.city.cats || {}).vehicle || 0 },
   { id: 'building', label: (n) => `Glug ${n} buildings`, need: [15, 25, 40], get: (r) => (r.city.cats || {}).building || 0 },
   { id: 'landmark', label: (n) => `Glug ${n} landmarks`, need: [2, 3, 3], get: (r) => (r.city.landmark ? 1 : 0) },
-  { id: 'minigame', label: (n) => `Win ${n} mini game${n > 1 ? 's' : ''}`, need: [1, 2, 2], get: (r) => (r.city.bonusDone ? 1 : 0) },
+  { id: 'minigame', label: (n) => `Win ${n} landmark hunt${n > 1 ? 's' : ''}`, need: [1, 2, 2], get: (r) => (r.city.bonusDone ? 1 : 0) },
   { id: 'size', label: (n) => `Reach ${n} m in one level`, need: [30, 60, 100], max: true, get: (r) => Math.floor(r.city.size || 0) },
   { id: 'finds', label: (n) => `Find ${n} new Glugpedia thing${n > 1 ? 's' : ''}`, need: [1, 2, 3], get: (r) => (r.city.finds || []).length },
 ];
 const MISSION_COINS = [100, 150, 200], CHEST = { coins: 300, keys: 1 }, WORD_PRIZE = { coins: 250, keys: 1 };
 export const SPIN = [ // the wheel, in order round the dial; w = how often it lands there
   { icon: '🪙', text: '50', coins: 50, w: 26 }, { icon: '🪙', text: '150', coins: 150, w: 16 }, { icon: '🔑', text: 'Key', keys: 1, w: 12 }, { icon: '🪙', text: '75', coins: 75, w: 22 },
-  { icon: '🧊', text: 'Freeze', freeze: 1, w: 8 }, { icon: '🪙', text: '250', coins: 250, w: 9 }, { icon: '🪙', text: '100', coins: 100, w: 20 }, { icon: '💰', text: '500', coins: 500, w: 3 },
+  { icon: '🧊', text: 'Streak saver', freeze: 1, w: 8 }, { icon: '🪙', text: '250', coins: 250, w: 9 }, { icon: '🪙', text: '100', coins: 100, w: 20 }, { icon: '💰', text: '500', coins: 500, w: 3 },
 ];
 
 // The weekly event: a themed week (that kind of thing counts triple) with a prize track that resets every Monday.

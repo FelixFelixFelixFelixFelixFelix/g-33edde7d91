@@ -35,13 +35,22 @@ export class FX {
     el.className = 'pop ' + cls; el.textContent = text;
     el.style.left = ((this.tmp.x * 0.5 + 0.5) * 100) + '%';
     el.style.top = ((-this.tmp.y * 0.5 + 0.5) * 100) + '%';
+    if (!cls.includes('bark')) this.layer.querySelectorAll('.pop:not(.bark)').forEach((e) => e.remove()); // the newest message only, never a pile
     this.layer.appendChild(el);
+    if (!cls.includes('bark')) { /* keep it whole on the screen, and clear of the size over Chad's head */
+      const W = this.layer.clientWidth || innerWidth, w = el.offsetWidth / 2 + 10, x = (this.tmp.x * 0.5 + 0.5) * W; el.style.left = Math.max(w, Math.min(W - w, x)) + 'px';
+      const lab = document.getElementById('chonk'), lr = lab && lab.getBoundingClientRect(), y0 = this.layer.getBoundingClientRect().top; if (lr && lr.height) { const y = (-this.tmp.y * 0.5 + 0.5) * this.layer.clientHeight, top = lr.top - y0 - el.offsetHeight / 2 - 8; if (y > top && y < lr.bottom - y0 + el.offsetHeight / 2) el.style.top = top + 'px'; }
+    }
+    { const bn = this.layer.querySelector('.banner'); if (bn) { const a = bn.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top) { el.remove(); return; } } } // a big message is up: the small one waits its turn
     setTimeout(() => el.remove(), 900);
   }
   banner(text, cls = '') {
+    this.layer.querySelectorAll('.banner').forEach((e) => e.remove()); // one at a time, never a pile
     const el = document.createElement('div');
     el.className = 'banner ' + cls; el.textContent = text;
+    this.layer.querySelectorAll('.pop:not(.bark)').forEach((e) => e.remove());
     this.layer.appendChild(el);
+    { const lab = document.getElementById('chonk'), lr = lab && lab.getBoundingClientRect(), y0 = this.layer.getBoundingClientRect().top; if (lr && lr.height) { const top = el.offsetTop, h = el.offsetHeight; if (top + h > lr.top - y0 - 6 && top < lr.bottom - y0) el.style.top = Math.max(104, lr.top - y0 - h - 10) + 'px'; } } // never across the size over Chad's head
     setTimeout(() => el.remove(), 1300);
   }
   // a short message sliding in at the bottom left that never blocks play

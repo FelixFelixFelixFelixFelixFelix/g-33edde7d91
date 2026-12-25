@@ -1,5 +1,5 @@
 // Player profile, persisted in localStorage.
-import { EVOLVE_XP, FORMS, STAGE2, STAGE3, DAILY, SECRETS, BALLS, OUTFITS, citiesCleared } from './data.js';
+import { EVOLVE_XP, FORMS, STAGE2, STAGE3, DAILY, SECRETS, BALLS, OUTFITS, placesDone } from './data.js';
 
 const KEY = 'gulpopolis.save.v1';
 const fresh = () => ({
@@ -91,7 +91,7 @@ export function foundSecret(id) {
 
 /** Hand out every ball the player has earned so far; returns the ones that are new. */
 export function syncBalls() {
-  const cities = citiesCleared(save.level), gifts = save.daily.streak, fresh = [];
+  const cities = placesDone(save), gifts = save.daily.streak, fresh = [];
   for (const b of BALLS) {
     if (save.balls.includes(b.id)) continue;
     if ((b.city && cities.includes(b.city)) || (b.gifts && gifts >= b.gifts)) { save.balls.push(b.id); fresh.push(b); }
@@ -102,7 +102,7 @@ export function syncBalls() {
 
 /** Hand out every outfit the player has won so far (places finished, Clanker cups); returns the ones that are new. */
 export function syncOutfits() {
-  const cities = citiesCleared(save.level), cup = (save.garden && save.garden.cup) || 0, fresh = [];
+  const cities = placesDone(save), cup = (save.garden && save.garden.cup) || 0, fresh = [];
   if (!Array.isArray(save.outfits)) save.outfits = ['classic'];
   for (const o of OUTFITS) {
     if (save.outfits.includes(o.id)) continue;

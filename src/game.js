@@ -75,7 +75,7 @@ export class Game {
     window.addEventListener('resize', () => this.resize());
     this.showStage();
     this.last = performance.now();
-    const loop = (now) => { const dt = Math.min(0.034, (now - this.last) / 1000); this.last = now; this.update(dt); this.renderer.render(this.scene, this.camera); requestAnimationFrame(loop); };
+    const loop = (now) => { const dt = Math.max(0, Math.min(0.034, (now - this.last) / 1000)); /* a late frame can carry an old time: the clock never runs backwards */ this.last = now; this.update(dt); this.renderer.render(this.scene, this.camera); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   on(evt, fn) { (this.handlers[evt] = this.handlers[evt] || []).push(fn); }

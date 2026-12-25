@@ -69,7 +69,7 @@ const LINES = {
   big: ['BIGGER!', 'Look at us go!', 'We are HUGE!'], bonk: ['Too big!', 'Oof!', 'Not yet!'], hill: ['Wheee!', 'Downhill!', 'Hold on!'],
   turn: ['Lean!', 'Corner!'], small: ['Eat the little stuff first!'],
 };
-const CAT_WORD = { snack: 'snacks', stuff: 'stuff', toy: 'toys', critter: 'critters', nature: 'plants', street: 'street things', person: 'people', vehicle: 'vehicles', building: 'buildings' };
+const CAT_WORD = { snack: 'snacks', food: 'food', stuff: 'stuff', toy: 'toys', critter: 'critters', nature: 'plants', street: 'street things', person: 'people', vehicle: 'vehicles', building: 'buildings' };
 
 export class CityGame extends Game {
   // ------------------------------------------------------------------ home screen: Chad on the orb
@@ -176,6 +176,7 @@ export class CityGame extends Game {
     this.emit('levelStart', { index, attempt, def: this.level.def });
     this.pushHud(true); this.pushTask();
     if (this.level.def.hunt && !this.level.def.bonus) this.startHunt();
+    if (this.level.def.free) this.startFree();
   }
   // A city's last level: no road at all. Chad drops into a free-roam world where the city's famous sights stand,
   // far too big to glug at first. Eat, grow, and swallow the big one before the clock runs out.
@@ -195,12 +196,32 @@ export class CityGame extends Game {
     this.emit('roam', { name: 'LANDMARK HUNT' });
     this.pushHud(true); this.pushTask();
   }
+  // Free Roam: open ground that never ends in any direction, no clock and no street. Outgrow the town and a bigger one takes its place.
+  startFree() {
+    const r = this.run; this.level.group.visible = false;
+    for (const it of this.level.items) it.eatT = 0;
+    r.bonus = { T: Infinity, def: this.level.def, total: 0, said: -1, name: 'FREE ROAM', goal: { kind: 'free', need: 100, have: 0, done: false, label: '' }, n: 0, r0: r.r, roam: true, cap: 1e9, free: true };
+    r.r0 = r.r; r.v = 0; r.vy = 0; r.steer = 0; r.invuln = 0; r.boostT = 0; r.squash = 0; r.finished = false; r.freeN = 0;
+    this.phase = 'roam'; this.timeScale = 1; this.preview = 99; this.gob.visible = true; this.chonkEl.style.display = 'block';
+    this.freeTown(); r.grounded = false; r.y = r.r * 9 + 14;
+    this.camPos.set(0, r.y + r.r * 4 + 6, r.r * 9 + 14); this.camLook.set(0, r.y, 0);
+    this.fx.banner('FREE ROAM! GO ANYWHERE!', 'combo'); setTimeout(() => this.run === r && this.phase === 'roam' && this.fx.banner('DRAG ANY WAY TO ROLL', 'combo'), 1700);
+    this.emit('roam', { name: 'FREE ROAM' });
+  }
+  freeTown() {
+    const r = this.run, U = r.r, old = this.roam, last = U >= 22, b = r.bonus; r.freeN++;
+    this.roam = new Roam(this, { U, seed: 1 + Math.floor(Math.random() * 9000), free: true, last });
+    if (old) { this.camPos.x -= old.x; this.camPos.z -= old.z; this.camLook.x -= old.x; this.camLook.z -= old.z; Object.assign(this.roam, { h: old.h, camH: old.camH, vx: old.vx, vz: old.vz, t: old.t }); old.dispose();
+      this.flash('#ffffff'); this.fovKick = 1; this.fx.shake(0.6); sfx.secret(); haptic(60); this.fx.banner(last ? 'THE WHOLE WORLD IS HERE! GLUG IT!' : 'BIGGER WORLD!', 'combo'); }
+    b.r0 = r.r0; b.goal.have = 0; b.goal.label = last ? 'Grow, then glug the World' : `Bigger world at ${sizeLabel(U * 3.2)}`;
+    this.level.totalThings = this.roam.total; this.taskSig = ''; this.pushHud(true); this.pushTask();
+  }
   huntGot(it) {
     const r = this.run, b = r.bonus, d = THINGS[it.id];
     this.bonusCount(1); this.flash('#ffffff'); this.fx.shake(1.6); this.hitStop = 0.14; sfx.boom(); haptic(90);
     this.fx.burst(this.gob.position, [0xffffff, 0xffd23f, 0xff5e7a, 0x5ff6ff], 60, { speed: 10 + r.r * 3, size: 0.25 + r.r * 0.08, grav: 8, life: 1.2 });
-    if (it.main) { r.landmark = it.id; playSting('landmark', { over: true }); this.fx.banner(`${d.icon} ${b.def.hunt.sight} GLUGGED!`, 'combo'); sfx.win(); this.roam.endT = 0; if (b.def.hunt.easy) { for (let k = 0; k < 6; k++) setTimeout(() => this.run === r && this.grow(r.vol * 0.6), 250 + k * 180); setTimeout(() => this.run === r && this.fx.banner('🌆 GIGANTIC CHAD! ALL OF DOWNTOWN IS GONE!', 'combo'), 900); } }
-    else { b.T += 15; this.fx.banner(`${d.icon} ${d.name.toUpperCase()} GLUGGED!  +15s`, 'combo'); sfx.secret(); }
+    if (it.main) { r.landmark = it.id; playSting('landmark', { over: true }); this.fx.banner(`${d.icon} ${b.def.hunt.sight} GLUGGED!`, 'combo'); sfx.win(); { const left = this.roam.items.filter((q) => q.lm && !q.main && q.alive && q !== it).length; if (left && b.T > 3) { b.T = Math.min(b.T, 15); setTimeout(() => this.run === r && this.roam && this.roam.endT < 0 && this.fx.banner(`STAGE CLEAR! 15 SECONDS FOR THE LAST ${left > 1 ? left : 'ONE'}!`, 'combo'), 1700); } else this.roam.endT = 0; } if (b.def.hunt.easy) { for (let k = 0; k < 6; k++) setTimeout(() => this.run === r && this.grow(r.vol * 0.6), 250 + k * 180); setTimeout(() => this.run === r && this.fx.banner('🌆 GIGANTIC CHAD! ALL OF DOWNTOWN IS GONE!', 'combo'), 900); } }
+    else { const left = this.roam.items.some((q) => q.lm && q.alive && q !== it); if (r.landmark) { this.fx.banner(`${d.icon} ${d.name.toUpperCase()} GLUGGED TOO!`, 'combo'); if (!left) this.roam.endT = 0; } else { b.T += 15; this.fx.banner(`${d.icon} ${d.name.toUpperCase()} GLUGGED!  +15s`, 'combo'); } sfx.secret(); }
   }
   groundAt(s, x) {
     const L = this.level, p = L.at(s), d = Math.abs(x - p.cx);
@@ -227,16 +248,16 @@ export class CityGame extends Game {
       this.emit('hud', { m: label, power: null, keys: r.keys, counts: r.counts, yuck: 0, size: r.rShown * 2, goal: this.level.def.goal || 0, gulps: r.gulps, gems: r.gems, gemTotal: this.level.gemTotal || 0 });
     }
     const d = r.rShown * 2, mm = Math.floor(d * 1000);
-    const exact = d >= 100 ? `${Math.floor(d)}m` : d >= 1 ? `${Math.floor(mm / 1000)}m ${Math.floor(mm % 1000 / 10)}cm ${mm % 10}mm` : `${Math.floor(mm / 10)}cm ${mm % 10}mm`;
+    const exact = d >= 10000 ? `${(d / 1000).toFixed(1)}km` : d >= 100 ? `${Math.floor(d)}m` : d >= 1 ? `${Math.floor(mm / 1000)}m ${Math.floor(mm % 1000 / 10)}cm ${mm % 10}mm` : `${Math.floor(mm / 10)}cm ${mm % 10}mm`;
     if (exact !== this._exact) { this._exact = exact; this.chonkEl.textContent = exact; }
     this.emit('progress', clamp(r.s / this.level.finish, 0, 1));
   }
   // One small goal per level: gulp some of a kind of thing that is in it, or reach a size.
   makeTask(L, index) {
     if (index < 1 || L.def.gauntlet) return null;
-    const n = {}; for (const it of L.items) if (it.type === 'thing' && !it.landmark) { const c = THINGS[it.id].cat; n[c] = (n[c] || 0) + 1; }
-    const cands = Object.entries(n).filter(([c, k]) => k >= 8 && c !== 'snack' && c !== 'stuff').map(([c, k]) => ({ kind: 'cat', cat: c, need: Math.max(5, Math.round(k * 0.45)), label: `Glug ${CAT_WORD[c]}` }));
-    cands.push({ kind: 'gulps', need: Math.round(L.totalThings * 0.55), label: 'Things glugged' });
+    const n = {}; let all = 0; const top = (L.def.goal || 8) / 2; for (const it of L.items) if (it.type === 'thing' && !it.landmark && canEat(it.r, top) && Math.abs(it.x - L.at(it.s).cx) < L.at(it.s).w / 2) { /* only what Chad can really reach and swallow on this street */ const c = THINGS[it.id].cat; all++; n[c] = (n[c] || 0) + 1; }
+    const cands = Object.entries(n).filter(([c, k]) => k >= 8 && c !== 'snack' && c !== 'stuff').map(([c, k]) => ({ kind: 'cat', cat: c, need: Math.max(5, Math.round(k * 0.45)), label: `Glug ${CAT_WORD[c] || c}` }));
+    cands.push({ kind: 'gulps', need: Math.round(all * 0.55), label: 'Things glugged' });
     const t = cands[index % cands.length]; t.have = 0; t.done = false; return t;
   }
   // a mini game's own goal: counted here, shown in the goal pill, paid out on the results
@@ -262,6 +283,7 @@ export class CityGame extends Game {
   // ------------------------------------------------------------------ fling and flight
   updateAim(dt, t) {
     const sp = this.level.spoon, a = this.aim, r = this.run;
+    if (this.preview < 3 && this.level.def.free) this.preview = 99; // Free Roam: no flyover through the houses, just go
     if (this.preview < 3) {
       if (a.active || this.preview === 0 && this.keys.Space) this.preview = 99;
       else {
@@ -390,14 +412,14 @@ export class CityGame extends Game {
     const bld = it.scenery || d.cat === 'building';
     // on the sky island every glug adds a share of the ball itself: a crumb a sliver, something nearly Chad's size a good bite.
     // So the same crumbs count for less and less as he grows, and he has to go and find bigger things.
-    if (it.roam) this.grow(r.vol * Math.max(0.02, (r.bonus && r.bonus.hunt ? 0.22 : 0.16) * Math.pow(Math.min(1, ir / r.r / 0.85), 0.55)) * (this.pw.grow || 1)); else /* v106: growing on the round islands was far too slow, so every glug is worth about three times as much */
+    if (it.roam) this.grow(r.vol * Math.max(0.02, (r.bonus && r.bonus.hunt ? 0.22 : r.bonus && r.bonus.free ? 0.075 : 0.16) * Math.pow(Math.min(1, ir / r.r / 0.85), 0.55)) * (this.pw.grow || 1)); else /* v106: growing on the round islands was far too slow, so every glug is worth about three times as much */
     this.grow((GROW * 1.8 * pace * ir * ir * ir * (bld ? (over ? 0.5 : 1.6) : 1) + r.vol * (it.roam ? 0.004 : bld && !over ? 0.01 : over ? 0.007 : 0.008)) * (this.pw.grow || 1));
     addSwallowed(this.gob, it.id === 'world' ? 'mountain' : it.id);
     this.fx.feed(`${d.icon} ${d.name}`);
     r.combo = r.comboT > 0 ? r.combo + 1 : 0; r.comboT = 0.6;
     // fever: twenty glugs in a row with no bad bump and no fall
     if (r.bonks + r.falls !== r.streakB) { r.streakB = r.bonks + r.falls; r.streak = 0; }
-    if (++r.streak >= 20 && !(r.feverT > 0)) { r.streak = 0; r.feverT = 8; r.fevers = (r.fevers || 0) + 1; r.magnet = Math.max(r.magnet || 0, 8); r.boostT = Math.max(r.boostT, 2.5); this.flash('#ffd23f'); this.fovKick = 1; this.fx.banner('🔥 FEVER! EVERYTHING COMES TO YOU!', 'combo'); sfx.secret(); sfx.boost(); haptic(70); }
+    if (!(r.feverT > 0) && ++r.streak >= 20) { r.streak = 0; r.feverT = 8; r.fevers = (r.fevers || 0) + 1; r.magnet = Math.max(r.magnet || 0, 8); r.boostT = Math.max(r.boostT, 2.5); this.flash('#ffd23f'); this.fovKick = 1; this.fx.banner('🔥 FEVER! EVERYTHING COMES TO YOU!', 'combo'); sfx.secret(); sfx.boost(); haptic(70); }
     const rel = ir / r.rShown, pos = this.gob.position;
     if (isNew && r.time - (r.newT ?? -9) > 0.9) { r.newT = r.time; r.nameT = r.time; this.fx.pop(`NEW!  ${d.icon} ${d.name}`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.8 + 0.8), 'big gold'); sfx.key(); haptic(20); }
     else if (rel > 0.4 && r.time - (r.nameT ?? -9) > 0.8) { r.nameT = r.time; this.fx.pop(`${d.icon} ${d.name}!`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.6), 'big sweet'); }
@@ -407,7 +429,7 @@ export class CityGame extends Game {
     this.fx.burst(this.wpos(it), [0xffffff, 0xffd23f, 0x5ff6ff], rel > 0.4 ? 10 : 4, { speed: 3 + r.rShown * 2, size: 0.1 + r.rShown * 0.08, life: 0.45 });
     r.squash = Math.max(r.squash, 0.25 + rel * 0.4);
     if (d.alive && Math.random() < 0.3) this.say('sorry'); else if (r.combo === 6) this.say('gulp');
-    if (r.combo > 0 && r.combo % 10 === 0) this.fx.banner(['GLUG STREAK!', 'NOM NOM NOM!', 'UNSTOPPABLE!', 'ORB MODE!'][Math.min(3, r.combo / 10 - 1)], 'combo');
+    if (r.combo > 0 && r.combo % 10 === 0) this.fx.banner(['GLUG STREAK!', 'NOM NOM NOM!', 'UNSTOPPABLE!', `${r.combo} IN A ROW!`][Math.min(3, r.combo / 10 - 1)], 'combo');
   }
   // Too big to gulp: bounce off, and a few things shake loose.
   bump(it, dx, ds) {
@@ -593,6 +615,7 @@ export class CityGame extends Game {
     // the camera stands off to one side so the whole loop is in view
     L.toWorld(p.cx + lp.R * 2.1 + 6, lp.y0 + lp.R * 0.9, lp.s0 - lp.R * 1.5, this.tmp); this.camPos.lerp(this.tmp, 1 - Math.exp(-dt * 4));
     L.toWorld(p.cx, lp.y0 + lp.R * 0.9, lp.s0, this.tmp); this.camLook.lerp(this.tmp, 1 - Math.exp(-dt * 7));
+    for (const it of L.items) if (it.scenery && it.mesh.visible && Math.abs(it.s - lp.s0) < lp.R * 4 + it.r + 20 && this.blocksView(it)) it.mesh.visible = false; // the side camera never sits inside a building
     if (Math.random() < 0.7) this.fx.burst(this.gob.position, [0x5ff6ff, 0xff6fc3, 0xffd23f], 2, { speed: 2 + rad, size: 0.14 + rad * 0.06, grav: 0, life: 0.4 });
     if (u >= 1) { r.loop = null; r.s = lp.s0 + 2; r.y = lp.y0 + rad; r.grounded = true; r.v = Math.max(r.v, lp.v); r.boostT = Math.max(r.boostT, 1.2); this.shadow.visible = true; r.loops = (r.loops || 0) + 1; this.fx.pop('LOOP-DE-LOOP!', this.gob.position, 'trick'); sfx.boost(); }
     this.speedo(lp.v); this.pushHud(false); this.pushTask();
@@ -665,7 +688,7 @@ export class CityGame extends Game {
     }
     if (!r.fly && !r.grounded && r.trickQ != null && r.time - r.trickQ < 0.25 && r.time - (r.trT ?? -9) > 0.4) { r.trickQ = null; r.trT = r.time; r.airTr = (r.airTr || 0) + 1; this.doTrick(r, r.airTr, r.y, false); }
     if (r.grounded) r.airTr = 0; if (!r.fly && r.spinT > 0) { r.spinT -= dt; r.roll += dt * 26; }
-    if (!!(r.fly || !r.grounded) !== !!this.airCls) { this.airCls = !this.airCls; document.body.classList.toggle('air', this.airCls); }
+    r.airT = r.grounded && !r.fly ? 0 : (r.airT || 0) + dt; if ((r.airT > 0.16) !== !!this.airCls) { /* a little bump in the road is no time for a trick */ this.airCls = !this.airCls; document.body.classList.toggle('air', this.airCls); }
     if (r.fly) { // the mega jump: one long arc from the ramp down onto the landmark, steering still works
       const f = r.fly; f.t += dt; const u = Math.min(1, f.t / f.T), y = f.a * (1 - u) + f.b * u + (f.flat ? railH(u, f.H) : f.rail ? railP(f.kind, u, f.H) + Math.sin((f.hopT || 0) / 0.28 * Math.PI) * rad * 0.9 : f.H * 4 * u * (1 - u)) + rad;
       if (f.rail) { const sd = r.px >= p.cx + railX(f.kind, u, f.W || 0) ? 1 : -1; if (sd !== f.side && u > 0.12 && u < 0.9) { f.side = sd; f.hopT = 0.28; r.hops = (r.hops || 0) + 1; sfx.jump(); haptic(12); } f.hopT = Math.max(0, (f.hopT || 0) - dt); r.px = lerp(r.px, p.cx + railX(f.kind, u, f.W || 0) + f.side * f.off, Math.min(1, dt * 7)); if (u > 0.1 && u < 0.92) this.fx.burst(L.toWorld(r.px, y - rad, r.s, this.tmp), [0xffd23f, 0xffffff, 0xff9a3c], 2, { speed: 4 + rad, size: 0.1 + rad * 0.04, up: 0.5, life: 0.3 }); if (u >= 1) { r.boostT = Math.max(r.boostT, 1.5); r.rails = (r.rails || 0) + 1; } }
@@ -707,6 +730,7 @@ export class CityGame extends Game {
           if (Math.abs(it.s - it.s0) < 90) { it.s += it.drv * dt; it.mesh.position.z = (it.s - it.s0) * it.fz; } }
         const edible = canEat(it.r, rad), dx = it.x - r.px;
         if (!edible && !it.landmark && !it.scenery && ds > rad && ds < r.warnD && ds < 10 + rad * 5 && Math.abs(dx) < rad + it.r + 0.5 && it.r < rad * 2.5) { r.warnD = ds; r.warnIt = it; }
+        const pull = edible && !it.landmark && r.feverT > 0 ? 0.8 + rad * 0.35 : 0; /* fever: small stuff really does come to you */
         if (it.live && ds < 40 + rad * 6) {
           // living things run for it once the orb can gulp them
           let panic = edible && ds > -rad && ds < 6 + rad * 4 && Math.abs(dx) < rad * 3 + 3;
@@ -731,9 +755,9 @@ export class CityGame extends Game {
           }
           animateThing(it.mesh, dt, t, panic);
         }
-        if (Math.abs(ds) < rad + it.r + 1) {
+        if (Math.abs(ds) < rad + it.r + 1 + pull) {
           const cy = it.y + it.r * 0.7, dist = Math.hypot(dx, ds, (cy - r.y) * 0.8);
-          if (dist < rad * 0.95 + it.r * 0.72 || (it.landmark && edible && Math.hypot(dx, ds) < rad + it.r && r.y - rad < it.y + it.r * 4)) {
+          if (dist < rad * 0.95 + it.r * 0.72 + pull || (it.landmark && edible && Math.hypot(dx, ds) < rad + it.r && r.y - rad < it.y + it.r * 4)) {
             if (it.landmark) { this.reachLandmark(it, edible, dx, ds); if (this.phase !== 'roll') return; }
             else if (edible) this.gulp(it);
             else if (it.wall || it.scenery || it.r > 1.2 || (THINGS[it.id] && THINGS[it.id].cat === 'building')) this.bump(it, dx, ds); // only real walls bump: small stuff Chad can't glug yet he just rolls past
@@ -792,7 +816,7 @@ export class CityGame extends Game {
         } break;
         case 'jump': if (prevS < it.s && r.s >= it.s && r.grounded) { r.gAir = G_ROLL * Math.max(1, rad / 6) * 2.4; r.vy = r.gAir * clamp(0.5 * Math.sqrt(it.boost || 1), 0.5, 0.85) / 2; /* up high, but down again quickly */ r.grounded = false; r.squash = 0.4; sfx.jump(); haptic(15); } break;
         case 'boost': if (Math.abs(ds) < 1.6 + rad && Math.abs(dx) < p.w / 2 && r.grounded && r.boostT < (it.mega ? 2.6 : 1.2)) { r.boostT = it.mega ? 3.8 : 2.1; if (it.mega) { r.v = Math.max(r.v, r.base * 2.1); this.fovKick = Math.max(this.fovKick || 0, 0.8); this.fx.shake(0.4); } sfx.boost(); haptic(it.mega ? 40 : 20); this.fx.pop(it.mega ? 'MEGA ZOOM!' : 'ZOOM!', this.gob.position, 'trick'); } break;
-        case 'goo': if (Math.abs(ds) < 1.6 + rad * 0.5 && Math.abs(dx) < it.gw / 2 + rad * 0.3 && r.grounded && !(r.invuln > 0) && !(r.dashT > 0) && r.time - (r.gooT ?? -9) > 1.5) { r.gooT = r.time; r.v *= 0.5; r.boostT = 0; r.squash = 0.5; sfx.bonk ? sfx.bonk() : sfx.tick(); haptic(30); this.fx.pop('STICKY!', this.gob.position, 'bad'); } break;
+        case 'goo': if (Math.abs(ds) < 1.6 + rad * 0.5 && Math.abs(dx) < it.gw / 2 + rad * 0.3 && r.grounded && !(r.invuln > 0) && !(r.dashT > 0) && r.time - (r.gooT ?? -9) > 1.5) { r.gooT = r.time; r.v *= 0.85; r.boostT = 0; r.squash = 0.5; sfx.bonk ? sfx.bonk() : sfx.tick(); haptic(30); this.fx.pop('STICKY!', this.gob.position, 'bad'); } break;
         case 'sizegate': if (Math.abs(ds) < rad * 0.9 + 0.6 && r.y - rad < it.y + it.r * 1.4) this.hitGate(it); break;
         case 'gem': if (Math.hypot(dx, Math.max(0, Math.abs(it.y - r.y) - rad * 0.8), ds) < rad + it.r + 0.35 + (r.magnet > 0 || this.pw.magnet ? 3 : 0) + (this.pw.mag || 0)) this.grabGem(it); break;
         case 'box': if (Math.hypot(dx, Math.max(0, Math.abs(it.y - r.y) - rad * 0.8), ds) < rad + it.r) { it.alive = false; it.mesh.visible = false; this.openBox(it); } break;
@@ -996,7 +1020,7 @@ export class CityGame extends Game {
       D.push({ m: o.mesh, v: new THREE.Vector3(out.x * sp + fx * sp * 0.5, (4 + R * 1.8) * (0.6 + Math.random() * 0.5), out.z * sp + fz * sp * 0.5), w: (Math.random() - 0.5) * 12, life: 1.6, floor: w.y, home: 0.7 + Math.random() * 0.3 });
       r.gulps++; r.m = r.gulps; r.ids[o.id] = (r.ids[o.id] || 0) + 1; const cat = THINGS[o.id].cat; r.cats[cat] = (r.cats[cat] || 0) + 1; pins++;
     }
-    if (pins) setTimeout(() => this.run === r && this.fx.pop(`STRIKE!  ×${pins} BOWLED OVER`, this.tmp2.copy(this.gob.position).setY(this.gob.position.y + r.rShown * 2), 'big gold'), 350);
+    if (pins) setTimeout(() => this.run === r && this.gob && this.fx.pop(`STRIKE!  ×${pins} BOWLED OVER`, this.tmp2.copy(this.gob.position).setY(this.gob.position.y + r.rShown * 2), 'big gold'), 350);
     this.fx.burst(c.setY(c.y + R), [0xffffff, 0xffd23f, 0xff5e7a, 0x5ff6ff], 60, { speed: 10 + R * 3, size: 0.25 + R * 0.08, grav: 8, life: 1.2 });
     sfx.boom(); haptic(90); this.fx.shake(2); this.hitStop = 0.12; this.flash('#ffffff');
   }
@@ -1143,23 +1167,23 @@ export class CityGame extends Game {
     const r = this.run, L = this.level, def = (r.bonus && r.bonus.def) || L.def, tk = this.task;
     this.phase = 'result';
     const dia = r.r * 2, goal = def.goal || 0;
-    const stars = r.landmark && dia >= goal ? 3 : dia >= goal || r.landmark ? 2 : 1;
+    const all3 = !tk || tk.done || (r.bonus && r.bonus.hunt), stars = r.landmark && dia >= goal ? (all3 ? 3 : 2) : dia >= goal || r.landmark ? 2 : 1; /* the third star is for doing the stage's mission too: rolling straight on is not enough */
     const clean = !r.bonks && !r.falls;
     const rows = [{ label: 'Finished', value: '🏁', coins: 20 }];
     const add = (label, value, c) => { if (c > 0) rows.push({ label, value: `${value}`, coins: c }); };
-    if (r.bonus) { const g = r.bonus.goal; add(r.bonus.name.charAt(0) + r.bonus.name.slice(1).toLowerCase(), `${Math.floor(g.have)}/${g.need}${g.done ? ' ✔' : ''}`, 20 + (g.done ? 60 : Math.round(40 * g.have / g.need))); }
+    if (r.bonus && !r.bonus.free) { const g = r.bonus.goal; add(r.bonus.name.charAt(0) + r.bonus.name.slice(1).toLowerCase(), `${Math.floor(g.have)}/${g.need}${g.done ? ' ✔' : ''}`, 20 + (g.done ? 60 : Math.round(40 * g.have / g.need))); }
     add('Things glugged', `×${r.gulps}`, Math.round(r.gulps * 0.6));
     rows.push({ label: 'You grew', value: `${sizeLabel(r.r0 || r.r)} → ${sizeLabel(r.r)} (×${Math.max(1, Math.round(r.r / (r.r0 || r.r)))})`, coins: 0 });
-    add('Final size', sizeLabel(r.r), Math.round(dia * 4));
+    add('Final size', sizeLabel(r.r), Math.min(600, Math.round(dia * 4))); /* a world-sized Chad is not worth millions */
     if (r.biggest) add('Biggest glug', `${THINGS[r.biggest].icon} ${THINGS[r.biggest].name}`, 5);
-    add('Goal size', `${goal} m ✔`, dia >= goal ? 20 : 0);
+    add('Goal size', `${goal} m ✔`, goal && dia >= goal ? 20 : 0);
     if (r.landmark) add('Landmark', `${THINGS[r.landmark].icon} glugged!`, 30);
     if (r.mega) add('Swallowed the World', '🌍 MEGA CHAD', 100);
     add('Gems', `💎 ${r.gems}${r.allGems ? ' (all!)' : ''}`, Math.round(r.gems * 0.5) + (r.allGems ? 25 : 0));
     add('New in the Glugpedia', `×${r.finds.length}`, r.finds.length * 5);
     add('Mystery boxes', `🎁 ×${r.boxes || 0}`, r.boxCoins || 0);
     add('Bullseye launch', '🎯', r.perfect ? 10 : 0);
-    add('Mission', '✔', tk && tk.done ? 25 : 0);
+    if (tk && !tk.done && !r.bonus) rows.push({ label: `Missed: ${tk.label}`, value: `${tk.have}/${tk.need}`, coins: 0 }); else add('Mission', '✔', tk && tk.done ? 25 : 0);
     add('No bonks, no falls', '👑', clean ? 15 : 0);
     if (goal && dia > goal) { const m = Math.min(15, 1 + Math.floor((dia / goal - 1) * 2)); if (m > 1) add('Size bonus', `📏 ×${m}`, 20 * (m - 1)); }
     if (!L.def.hunt && !L.def.free && !L.def.bonus) { const bt = save.bestT || (save.bestT = {}), old = bt[r.index]; if (!old || r.time < old) { bt[r.index] = Math.round(r.time * 10) / 10; if (old) add('New best time!', `⏱ ${r.time.toFixed(1)}s`, 30); } }
@@ -1203,7 +1227,7 @@ export class CityGame extends Game {
       else if (this.phase === 'flight') this.updateFlight(dt, t);
       else if (this.phase === 'roll') this.updateRoll(dt, t);
       else if (this.phase === 'finale') this.updateFinale(dt, t);
-      else if (this.phase === 'roam' && this.roam) this.roam.update(dt, t);
+      else if (this.phase === 'roam' && this.roam) { if (this.airCls) { this.airCls = false; document.body.classList.remove('air'); } this.roam.update(dt, t); }
       else if (this.phase === 'fail') {
         this.failT += dt; const r = this.run;
         if (this.failKind === 'fall' || this.failKind === 'gap') { r.vy -= G_ROLL * dt; r.y += r.vy * dt; r.s += r.v * 0.5 * dt; this.level.toWorld(r.px, r.y, r.s, this.gob.position); r.roll += dt * 6; animateHero(this.gob, dt, t, { air: true, roll: r.roll }); }
@@ -1219,7 +1243,7 @@ export class CityGame extends Game {
     this.fx.update(rawDt);
     this.camera.position.copy(this.camPos).add(this.fx.offset);
     if (this.gob && this.run && this.sun.castShadow) this.followSun(this.run.rShown || 1);
-    if (this.skyline) { const L = this.level; this.skyline.position.set(this.camera.position.x, (this.run && L ? L.at(this.run.s).b : 0) + 45, this.camera.position.z); }
+    if (this.skyline) { const L = this.level; this.skyline.position.set(this.camera.position.x, this.roam && this.roam.endless ? this.camera.position.y + 15 : (this.run && L ? L.at(this.run.s).b : 0) + 45, this.camera.position.z); }
     this.camera.lookAt(this.camLook);
     { const on = this.fast && this.mode === 'run' && (this.phase === 'roll' || this.phase === 'roam'); this.fastFov = lerp(this.fastFov || 0, on ? 1 : 0, 1 - Math.exp(-rawDt * 6)); // HOLD: the view stretches wide, so the speed is felt
       if (on && this.run && Math.random() < 0.6) this.fx.burst(this.gob.position, [0xffffff, 0x9ff3ff, 0xffd23f], 2, { speed: 10, size: 0.12 + this.run.rShown * 0.05, grav: 0, up: 0, spread: 0.12, life: 0.35 }); }
