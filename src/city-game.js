@@ -121,7 +121,7 @@ export class CityGame extends Game {
     { const u = save.up || {}, w = b.power || {}; this.pw = { ...w, speed: (w.speed || 1) * (1 + 0.02 * (u.speed || 0)), jump: (w.jump || 1) * (1 + 0.04 * (u.jump || 0)), grow: (w.grow || 1) * (1 + 0.03 * (u.grow || 0)), mag: 0.5 * (u.magnet || 0) }; } setBallLook(b.id === 'glass' ? null : b.color); return b;
   }
   startLevel(index, attempt = 0, def = null) {
-    this.clearRun();
+    this.clearRun(); this.timeScale = 1; this.hitStop = 0; // no slow motion left over from the last finish
     this.customDef = def;
     this.mode = 'run'; this.resize(); this.stage.visible = false;
     if (attempt === 0) this.lastShot = null;
@@ -148,7 +148,7 @@ export class CityGame extends Game {
       if (lm && lm.id !== 'world' && !L.def.free && !L.def.bonus && !L.fitted) {
         L.fitted = true;
         const end = Math.max((lm.need || 1) * 1.4, (L.def.goal || 0) * 0.65), base = R0 * 1.15;
-        const allowAt = (sv) => base + (Math.max(end, base) - base) * Math.pow(clamp(sv / L.finish, 0, 1), 2.1);
+        const allowAt = (sv) => base + (Math.max(end, base) - base) * Math.pow(clamp(sv / L.finish, 0, 1), 1.7);
         let n = 0;
         for (let i = L.items.length - 1; i >= 0; i--) {
           const it = L.items[i]; if (it.type !== 'thing' || it.landmark || it.sky || it.pin || it.air || !it.mesh || it.s < 4) continue;
@@ -353,7 +353,7 @@ export class CityGame extends Game {
         const end = Math.max((lm.need || 1) * 1.4, (L.def.goal || 0) * 0.65), here = Math.max(r.r0 * 1.2, TIER_R[L.tierAt(r.s)] * 1.25);
         // a steady climb the whole way down the street, reaching full size (comfortably past the goal) right at the finish
         // (the street's own size no longer lifts the limit: on a level that opens on a big street Chad used to swell to building size in seconds)
-        const q = clamp(r.s / L.finish, 0, 1), base = r.r0 * 1.15, allow = base + (Math.max(end, base) - base) * Math.pow(q, 2.1);
+        const q = clamp(r.s / L.finish, 0, 1), base = r.r0 * 1.15, allow = base + (Math.max(end, base) - base) * Math.pow(q, 1.7);
         if (r.r > allow) add *= Math.pow(allow / r.r, 9);
       } }
     r.vol += add; r.r = Math.cbrt(r.vol);
@@ -363,7 +363,7 @@ export class CityGame extends Game {
     let m = 0; while (r.mile < MILESTONES.length && d >= MILESTONES[r.mile]) m = MILESTONES[r.mile++];
     {
       if (m && m > (this.level.def.start || START_R) * 2 + 0.01) {
-        this.fx.banner(`${m} METRE${m > 1 ? 'S' : ''}!`, 'combo'); sfx.rush(); haptic(30); r.barkT = 0; this.say('big');
+        this.fx.banner(`${m} METRE${m > 1 ? 'S' : ''}!`, 'combo', 1); sfx.rush(); haptic(30); r.barkT = 0; this.say('big');
         this.fovKick = 1; // a quick lunge of the lens: you just levelled up
         this.fx.burst(this.gob.position, 0xffffff, 18, { speed: 6 + r.r * 4, size: 0.12 + r.r * 0.05, grav: 0, up: 0, spread: 0.15, life: 0.5 });
         // "as big as 3 cats!": the biggest everyday thing that fits a few times across the orb
@@ -381,11 +381,11 @@ export class CityGame extends Game {
     if (r.catsOk) for (const id of fresh) { const c = THINGS[id].cat; if (!r.catsOk.has(c)) { r.catsOk.add(c); if (before > 0) (r.catQ || (r.catQ = [])).push(id); } }
     if (r.catQ && r.catQ.length && !m && r.time - (r.catT ?? -9) > 1.6 && this.phase === 'roll') {
       const id = r.catQ.shift(); r.catT = r.time; r.freshT = r.time;
-      this.fx.banner(`NOW GLUGGING: ${CAT_SHOUT[THINGS[id].cat] || THINGS[id].name.toUpperCase()}! ${THINGS[id].icon}`, 'combo');
+      this.fx.banner(`NOW GLUGGING: ${CAT_SHOUT[THINGS[id].cat] || THINGS[id].name.toUpperCase()}! ${THINGS[id].icon}`, 'combo', 2);
       sfx.gate(); haptic(25); this.fovKick = 1;
       this.fx.burst(this.gob.position, [0xffffff, 0x9ff3ff, 0xffd23f], 22, { speed: 4 + r.r * 3, size: 0.1 + r.r * 0.05, grav: -2, life: 0.7 });
     }
-    if (r.freshQ && r.freshQ.length && r.time - (r.freshT ?? -9) > 4) { r.freshT = r.time; this.fx.pop(`NOW GLUGGABLE:  ${r.freshQ.slice(-4).map((id) => THINGS[id].icon).join(' ')}`, this.tmp2.copy(this.gob.position).setY(this.gob.position.y + r.rShown * 2.6 + 2), 'big gold'); r.freshQ = []; }
+    if (r.freshQ) r.freshQ.length = 0; // the bar at the top already says what comes next
   }
   gulp(it) {
     const r = this.run, d = THINGS[it.id];
@@ -394,7 +394,7 @@ export class CityGame extends Game {
     // trails: grab every piece of a shape (by steering along it) for a bonus
     if (it.trail && !it.trail.done) { const tr = it.trail; tr.got++;
       if (tr.got >= tr.n) { tr.done = true; r.trails = (r.trails || 0) + 1; r.gems += 10; r.boostT = Math.max(r.boostT, 1.2);
-        this.fx.banner(r.trails % 5 === 0 ? `🔥 ${r.trails} PERFECT TRAILS!` : '✨ PERFECT TRAIL! +10 💎', 'combo'); sfx.key(); haptic(25); } }
+        this.fx.banner(r.trails % 5 === 0 ? `🔥 ${r.trails} PERFECT TRAILS!` : '✨ PERFECT TRAIL! +10 💎', 'combo', 1); sfx.key(); haptic(25); } }
     if (r.bonus) { const g = r.bonus.goal; if (g.kind === 'gulps' || (g.kind === 'ids' && g.ids.includes(it.id)) || (g.kind === 'cat' && d.cat === g.cat)) this.bonusCount(1); }
     const ir = it.r || d.r;
     if (ir > r.biggestR) { r.biggestR = ir; r.biggest = it.id; }
@@ -419,17 +419,19 @@ export class CityGame extends Game {
     r.combo = r.comboT > 0 ? r.combo + 1 : 0; r.comboT = 0.6;
     // fever: twenty glugs in a row with no bad bump and no fall
     if (r.bonks + r.falls !== r.streakB) { r.streakB = r.bonks + r.falls; r.streak = 0; }
-    if (!(r.feverT > 0) && ++r.streak >= 20) { r.streak = 0; r.feverT = 8; r.fevers = (r.fevers || 0) + 1; r.magnet = Math.max(r.magnet || 0, 8); r.boostT = Math.max(r.boostT, 2.5); this.flash('#ffd23f'); this.fovKick = 1; this.fx.banner('🔥 FEVER! EVERYTHING COMES TO YOU!', 'combo'); sfx.secret(); sfx.boost(); haptic(70); }
+    if (!(r.feverT > 0) && ++r.streak >= 20) { r.streak = 0; r.feverT = 8; r.fevers = (r.fevers || 0) + 1; r.magnet = Math.max(r.magnet || 0, 8); r.boostT = Math.max(r.boostT, 2.5); this.flash('#ffd23f'); this.fovKick = 1; this.fx.banner('🔥 FEVER! EVERYTHING COMES TO YOU!', 'combo', 3); sfx.secret(); sfx.boost(); haptic(70); }
     const rel = ir / r.rShown, pos = this.gob.position;
     if (isNew && r.time - (r.newT ?? -9) > 0.9) { r.newT = r.time; r.nameT = r.time; this.fx.pop(`NEW!  ${d.icon} ${d.name}`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.8 + 0.8), 'big gold'); sfx.key(); haptic(20); }
-    else if (rel > 0.4 && r.time - (r.nameT ?? -9) > 0.8) { r.nameT = r.time; this.fx.pop(`${d.icon} ${d.name}!`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.6), 'big sweet'); }
+    else if (rel > 0.4 && r.ids[it.id] <= 2 && r.time - (r.nameT ?? -9) > 1.6) { r.nameT = r.time; this.fx.pop(`${d.icon} ${d.name}!`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.6), 'big sweet'); }
     // hitstop: the world freezes for a blink on a big gulp, so it lands with weight (never more than 140 ms, at most every 250 ms)
     // (no hitstop on gulps any more: swallowing never slows Chad down, not even for a blink)
     if (rel > 0.4) { sfx.bigEat(); haptic(16); this.fx.shake(0.25); } else { sfx.eat(Math.min(r.combo, 12)); haptic(5); }
-    this.fx.burst(this.wpos(it), [0xffffff, 0xffd23f, 0x5ff6ff], rel > 0.4 ? 10 : 4, { speed: 3 + r.rShown * 2, size: 0.1 + r.rShown * 0.08, life: 0.45 });
+    this.fx.burst(this.wpos(it), [0xffffff, 0xffd23f, 0x5ff6ff], this.fx.live.length > 45 ? 1 : rel > 0.4 ? 8 : 3, { speed: 3 + r.rShown * 2.4, size: 0.09 + r.rShown * 0.06, life: 0.4, carry: 0.6 });
     r.squash = Math.max(r.squash, 0.25 + rel * 0.4);
     if (d.alive && Math.random() < 0.3) this.say('sorry'); else if (r.combo === 6) this.say('gulp');
-    if (r.combo > 0 && r.combo % 10 === 0) this.fx.banner(['GLUG STREAK!', 'NOM NOM NOM!', 'UNSTOPPABLE!', `${r.combo} IN A ROW!`][Math.min(3, r.combo / 10 - 1)], 'combo');
+    // the streak counts up on the ball itself; the big shout is saved for a new best this run
+    if (r.combo > 0 && r.combo % (r.combo < 50 ? 10 : 50) === 0) { const w = ['GLUG STREAK!', 'NOM NOM NOM!', 'UNSTOPPABLE!', 'ORB MODE!'][Math.min(3, Math.floor(r.combo / 10) - 1)], up = r.combo > (r.comboTop || 0);
+      if (up) r.comboTop = r.combo; if (up && r.combo <= 40) this.fx.banner(w, 'combo', 1); else this.fx.pop(`\u00d7${r.combo}`, this.tmp2.copy(pos).setY(pos.y + r.rShown * 1.5), 'streak'); }
   }
   // Too big to gulp: bounce off, and a few things shake loose.
   bump(it, dx, ds) {
@@ -510,7 +512,7 @@ export class CityGame extends Game {
     if (it.big) { sfx.key(); haptic(18); this.fx.pop('+10 💎', this.wpos(it), 'big gold'); } else { sfx.gem(r.gemN); haptic(4); }
     this.fx.burst(this.wpos(it), [it.mesh.material.color.getHex(), 0xffffff], it.big ? 12 : 5, { speed: 2.5 + it.r * 3, size: 0.06 + it.r * 0.12, life: 0.4 });
     const tot = this.level.gemTotal || 0;
-    if (Math.floor(r.gems / 50) > r.gemMile) { r.gemMile = Math.floor(r.gems / 50); this.fx.banner(`💎 ${r.gemMile * 50} GEMS!`, 'combo'); sfx.rush(); }
+    if (Math.floor(r.gems / 50) > r.gemMile) { r.gemMile = Math.floor(r.gems / 50); this.fx.banner(`💎 ${r.gemMile * 50} GEMS!`, 'combo', 0); sfx.rush(); }
     if (tot && r.gems >= tot && !r.allGems) { r.allGems = true; this.fx.banner('💎 EVERY GEM!', 'combo'); sfx.secret(); haptic(40); }
   }
 
@@ -529,7 +531,7 @@ export class CityGame extends Game {
   sizeMoment() {
     const r = this.run; let k = 0; while (k < TIER_R.length - 1 && r.r >= TIER_R[k + 1]) k++;
     if (r.tierN === undefined) { r.tierN = k; return; }
-    if (k > r.tierN) { r.tierN = k; this.flash('#ffffff'); this.hitStop = 0.1; this.fovKick = 1; this.fx.shake(0.6); this.fx.banner(`⬆️ ${['MARBLE', 'BEACH BALL', 'BOULDER', 'WRECKING BALL', 'HILL ROLLER', 'MOONLET', 'PLANET EATER'][k] || 'SIZE UP'}! ${sizeLabel(r.r)}`, 'combo'); sfx.secret(); haptic(60); }
+    if (k > r.tierN) { r.tierN = k; this.flash('#ffffff'); this.hitStop = 0.1; this.fovKick = 1; this.fx.shake(0.6); this.fx.banner(`⬆️ ${['MARBLE', 'BEACH BALL', 'BOULDER', 'WRECKING BALL', 'HILL ROLLER', 'MOONLET', 'PLANET EATER'][k] || 'SIZE UP'}! ${sizeLabel(r.r)}`, 'combo', 3); sfx.secret(); haptic(60); }
   }
   // Homing dash: a tap in mid-air snaps Chad onto the nearest thing ahead that he can glug; each one bounces him up for the next.
   // on other planets (and the space roads way up in the sky) a fall is not the end: a UFO beams Chad back onto the road
@@ -707,12 +709,12 @@ export class CityGame extends Game {
       else if (r.y < p.b - 9 - rad * 2) { if (this.ufoSave(r)) return; this.fail('fall'); return; }
     }
     // things
-    const view = 70 + rad * 16, back = rad + 1.5; // anything further back would sit between the camera and the orb
+    const view = 70 + rad * 16, farV = this.lowGfx ? view * 1.4 : Math.max(view * 1.6, Math.min(230 + rad * 26, 520)), back = rad + 1.5; // the town stands on the horizon long before Chad gets there // anything further back would sit between the camera and the orb
     for (const it of L.items) {
       const ds = it.s - r.s;
       if (it.eatT > 0) { this.swallowAnim(it, dt); continue; }
       if (it.mesh && !it.ringOf) {
-        it.mesh.visible = it.alive && ds > (it.scenery ? -60 - rad * 6 : -back) && ds < (it.scenery ? view * 1.6 : view);
+        it.mesh.visible = it.alive && ds > (it.scenery ? -60 - rad * 6 : -back) && ds < (it.scenery || it.type === 'decor' ? farV : view);
         // scenery standing between the chase camera and the orb is hidden so it never blocks the view
         if (it.scenery && it.mesh.visible && ds < rad * 3 + it.r && ds > -(40 + rad * 6 + it.r) && this.blocksView(it)) it.mesh.visible = false;
       }
@@ -866,7 +868,7 @@ export class CityGame extends Game {
     // dust kicked up where the ball meets the road, bigger as it grows: shows where a giant ball really is
     if (r.grounded && r.v > 3 && r.time - (r.dustT ?? -9) > 0.07) {
       r.dustT = r.time; const R = r.rShown, p = this.tmp2.copy(this.gob.position); p.y -= R * 0.92;
-      this.fx.burst(p, [0xece6da, 0xfaf7f0, 0xd9d2c4], 2, { speed: 1.5 + R * 0.8, size: 0.12 + R * 0.16, grav: -1.5, up: 0.25, spread: 0.2, life: 0.55 });
+      this.fx.burst(p, [0xece6da, 0xfaf7f0, 0xd9d2c4], 2, { speed: 1.5 + R * 0.8, size: 0.07 + R * 0.09, grav: -1.5, up: 0.25, spread: 0.2, life: 0.35, carry: 0.6 });
     }
     this.speedo(r.v);
     this.pushHud(false); this.pushTask();
@@ -960,11 +962,11 @@ export class CityGame extends Game {
   chaseCam(dt, k) {
     const r = this.run, L = this.level, p = L.at(r.s), rad = r.rShown, gy = p.y;
     const boost = r.boostT > 0 ? 1.5 : 0;
-    const back = 4.4 + rad * 3.0 + boost, pb = L.at(r.s - back); // close behind: Chad big in the frame
-    L.toWorld(lerp(r.px, pb.cx, 0.4 * this.camHold(r, p)), Math.max(gy, r.y - rad - 1) + 2.8 + rad * (2.4 + Math.min(2.4, rad * 0.16)), r.s - back, this.tmp); // a huge ball: the camera climbs, to see over it
+    const back = 3.4 + rad * 2.55 + boost, pb = L.at(r.s - back); // close behind: Chad big in the frame
+    L.toWorld(lerp(r.px, pb.cx, 0.4 * this.camHold(r, p)), Math.max(gy, r.y - rad - 1) + 2.1 + rad * (1.95 + Math.min(2.4, rad * 0.16)), r.s - back, this.tmp); // a huge ball: the camera climbs, to see over it
     this.camPos.lerp(this.tmp, 1 - Math.exp(-dt * 6 * k));
     const ahead = (10 + rad * 4) / (1 + Math.abs(p.kappa) * 45), pa = L.at(r.s + ahead);
-    L.toWorld(lerp(r.px, pa.cx, 0.05 + 0.45 * this.camHold(r, p)), Math.max(Math.min(gy, pa.y + 1.5), r.y - rad - 2) + 1.2 + rad * 0.6, r.s + ahead, this.tmp);
+    L.toWorld(lerp(r.px, pa.cx, 0.05 + 0.45 * this.camHold(r, p)), Math.max(Math.min(gy, pa.y + 1.5), r.y - rad - 2) + 2.0 + rad * 1.15, r.s + ahead, this.tmp);
     this.camLook.lerp(this.tmp, 1 - Math.exp(-dt * 8 * k));
     if (r.fly) { // the mega jump: the camera swings out wide to one side, so you watch Chad sail across the sky into the landmark
       const u = Math.min(1, r.fly.t / r.fly.T), e0 = Math.min(1, u * 2.2), e = r.fly.rail || r.fly.flat ? 0 : r.fly.mid ? e0 * Math.min(1, (1 - u) * 3) : e0, w = e * e * (3 - 2 * e), lm = r.fly.mid ? null : L.landmark;
@@ -1205,7 +1207,8 @@ export class CityGame extends Game {
   // ------------------------------------------------------------------ frame
   update(rawDt, force) {
     if (this.paused && !force) return;
-    this.timeScale = Math.min(1, this.timeScale + rawDt * 2.2);
+    if (!(rawDt > 0)) rawDt = 0; // a long load can hand the first frame a clock that runs backwards
+    this.timeScale = Math.max(0.05, Math.min(1, this.timeScale + rawDt * 2.2));
     const dt = rawDt * this.timeScale;
     const frozen = this.hitStop > 0 && this.mode === 'run'; if (this.hitStop > 0) this.hitStop -= rawDt; // hitstop: the run pauses for a blink
     this.time += dt; const t = this.time;
@@ -1240,6 +1243,9 @@ export class CityGame extends Game {
     if (this.phase === 'roll' && !this.lowGfx && !force) { const P = this._perf || (this._perf = { t: 0, n: 0 }); P.t += rawDt; P.n++; // a phone that struggles: drop the grass cover and shadows, keep the game smooth
       if (P.t > 4) { if (P.t / P.n > 0.021) { this.lowGfx = true; this.sun.castShadow = false; this.level.group.traverse((o) => { if (o.userData.cover) o.visible = false; }); } else this._perf = { t: -1e9, n: 1 }; } }
     if (this.lowGfx && this.level && !this.level._lowDone) { this.level._lowDone = true; this.level.group.traverse((o) => { if (o.userData.cover) o.visible = false; }); }
+    { const gp = this.gob && this.gob.position, C = this.fx.carry; // the bits fly along with the ball
+      if (gp && this.run && this.phase === 'roll' && rawDt > 0 && this._gp) { C.copy(gp).sub(this._gp).multiplyScalar(1 / rawDt).clampLength(0, Math.abs(this.run.v) * 1.3); C.y *= 0.3; } else C.set(0, 0, 0);
+      if (gp) (this._gp || (this._gp = gp.clone())).copy(gp); }
     this.fx.update(rawDt);
     this.camera.position.copy(this.camPos).add(this.fx.offset);
     if (this.gob && this.run && this.sun.castShadow) this.followSun(this.run.rShown || 1);

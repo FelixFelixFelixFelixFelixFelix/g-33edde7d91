@@ -66,6 +66,28 @@ const TOWN = [['cottage', 'pine', 'cottage', 'sakura', 'pine'], ['cottage', 'cot
   ['block', 'block', 'cottage', 'sakura'], ['block', 'block', 'neon', 'skyscraper'], ['skyscraper', 'block', 'skyscraper', 'neon'], ['skyscraper', 'skyscraper', 'neon', 'skyscraper']];
 // Gems: little floating treasures laid out in trails (lines, zigzags, arcs over jumps, along risky edges). Small ones count 1, a big one 10.
 const GEM_GEO = new THREE.OctahedronGeometry(1, 0);
+// little beach things built from boxes: [x, y, z, width, height, depth, colour]; white parts take each one's own tint
+let BEACH_KIT = null;
+function beachKit() {
+  if (BEACH_KIT) return BEACH_KIT;
+  const W = 0xffffff, K = 0xf6ecd6, WD = 0xb98a55, S = 0xe9cf94, S2 = 0xd8b978, G = 0x9aa3ad;
+  const make = (wt, plain, parts) => {
+    const pos = [], nor = [], col = [], c = new THREE.Color();
+    for (const [x, y, z, a, b, d, hex] of parts) { const g = new THREE.BoxGeometry(a, b, d).toNonIndexed(), P = g.attributes.position, N = g.attributes.normal; c.set(hex); for (let i = 0; i < P.count; i++) { pos.push(P.getX(i) + x, P.getY(i) + y, P.getZ(i) + z); nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(c.r, c.g, c.b); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return { wt, plain, geo, mat: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+  };
+  const towel = (y) => [[0, y, -0.72, 0.9, 0.06, 0.36, W], [0, y, -0.36, 0.9, 0.06, 0.36, K], [0, y, 0, 0.9, 0.06, 0.36, W], [0, y, 0.36, 0.9, 0.06, 0.36, K], [0, y, 0.72, 0.9, 0.06, 0.36, W]];
+  BEACH_KIT = [
+    make(3, false, towel(0.04)),
+    make(3, false, [[0, 0.95, 0, 0.09, 1.9, 0.09, K], [0, 1.72, 0, 1.9, 0.14, 1.9, W], [0, 1.86, 0, 1.3, 0.16, 1.3, K], [0, 2.02, 0, 0.7, 0.16, 0.7, W], [0, 2.14, 0, 0.16, 0.12, 0.16, K], ...towel(0.04).map((q) => [q[0] + 0.9, ...q.slice(1)])]),
+    make(2, false, [[0, 0.32, 0.15, 0.7, 0.1, 1.3, W], [0, 0.6, -0.62, 0.7, 0.55, 0.1, W], [-0.3, 0.14, -0.4, 0.08, 0.28, 0.08, WD], [0.3, 0.14, -0.4, 0.08, 0.28, 0.08, WD], [-0.3, 0.14, 0.7, 0.08, 0.28, 0.08, WD], [0.3, 0.14, 0.7, 0.08, 0.28, 0.08, WD], [0, 0.4, -0.35, 0.5, 0.1, 0.25, K]]),
+    make(1.4, false, [[0, 0.24, 0, 0.8, 0.48, 0.5, W], [0, 0.54, 0, 0.86, 0.12, 0.56, K], [0, 0.66, 0, 0.5, 0.06, 0.08, G]]),
+    make(1.6, true, [[0, 0.16, 0, 1.4, 0.32, 1.4, S], [0, 0.46, 0, 0.8, 0.3, 0.8, S2], [0, 0.78, 0, 0.42, 0.34, 0.42, S], [-0.55, 0.5, -0.55, 0.3, 0.4, 0.3, S], [0.55, 0.5, -0.55, 0.3, 0.4, 0.3, S], [-0.55, 0.5, 0.55, 0.3, 0.4, 0.3, S], [0.55, 0.5, 0.55, 0.3, 0.4, 0.3, S], [0, 1.12, 0, 0.04, 0.4, 0.04, WD], [0.13, 1.24, 0, 0.24, 0.16, 0.03, 0xff5a6e]]),
+    make(1.2, false, [[0, 0.95, 0, 0.5, 1.3, 0.1, W], [0, 0.2, 0, 0.34, 0.3, 0.1, W], [0, 1.68, 0, 0.36, 0.2, 0.1, W], [0, 1.84, 0, 0.2, 0.14, 0.1, W], [0, 0.95, 0.06, 0.1, 1.3, 0.02, K]]),
+  ];
+  return BEACH_KIT;
+}
 const BEACH_DECOR = ['palm', 'beachumb', 'beachumb', 'palm', 'lifeguard', 'beachumb'];
 const SAND = new THREE.Color(0xf4dca0), FOAM = new THREE.Color(0xffffff), SEA = new THREE.Color(0x3fb8e8), SEA2 = new THREE.Color(0x48c0ee);
 const GEM_MAT = [new THREE.MeshLambertMaterial({ color: 0x45e6ff, emissive: 0x2aa8d8, flatShading: true }), new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0xa86a00, flatShading: true })];
@@ -163,7 +185,7 @@ export class CityLevel extends Level {
         const n = 1 + (this.rnd() < 0.5 ? 1 : 0);
         for (let k = 0; k < n; k++) {
           const u = (this.rnd() * 2 - 1) * hw + this.at(s).cx * 0, h = 0;
-          const it = cur && THINGS[cur.id] && !(THINGS[cur.id].sky) ? this.thing(cur.id, s, u, h, { rr: cur.r * (0.75 + this.rnd() * 0.5), gapfill: true }) : this.food('x', s, u, h);
+          const it = cur && THINGS[cur.id] && !(THINGS[cur.id].sky) ? this.thing(this.def.planet ? cur.id : this.def.wild ? this.least(this.wilds()) : this.least(this.menu(0, 1, 2)), s, u, h, { rr: cur.r * (0.75 + this.rnd() * 0.5), gapfill: true }) : this.food('x', s, u, h);
           if (it) made++;
         }
       }
@@ -181,18 +203,33 @@ export class CityLevel extends Level {
   lanes() { const hw = (this.curW || 7) / 2 - 1; return [-hw, 0, hw]; }
   // Snack spots from the shared chunk words (turns, steps, waves) get a small thing of the current district instead.
   food(id, s, u, h = 0) { const T = Math.max(0, (this.tier || 0) - 1); const pool = MIX[T]; return this.thing(pool[Math.floor(this.rnd() * pool.length)], s, u, Math.max(0, h - 0.6)); }
+  // Variety: of everything that would suit this spot, take what the street has seen least of. The city's own things count half, so they still turn up most.
+  least(list) {
+    const u = this.used || (this.used = {}), loc = this.def.local || []; let best = list[0], bs = 1e9;
+    for (const id of list) { const sc = (u[id] || 0) * (loc.includes(id) ? 0.5 : 1) + this.rnd() * 12 + (id === this.lastKind ? 40 : 0); if (sc < bs) { bs = sc; best = id; } }
+    this.lastKind = best; return best;
+  }
+  menu(...tiers) {
+    const k = tiers.join(), M = this.menus || (this.menus = {}); if (M[k]) return M[k];
+    const ok = (id) => id !== 'walkstar' && THINGS[id] && !THINGS[id].lm && THINGS[id].cat !== 'building' && !SWIMMERS.has(id);
+    return (M[k] = [...new Set([...(this.def.local || []), ...tiers.flatMap((t) => MIX[t] || [])])].filter(ok));
+  }
+  wilds() { return this.wildPool || (this.wildPool = [...(this.def.local || []), 'tree', 'flower', 'cow', 'duck', 'elephant', 'sheep', 'dog', 'monkey', 'parrot', 'coconut', 'pineapple', 'watermelon', 'mushroom', 'bush', 'horse', 'pig', 'deer', 'frog'].filter((x) => THINGS[x] && !THINGS[x].sky)); }
   thing(id, s, u, h = 0, props = {}) {
+    if (!props.landmark) { const c = this.used || (this.used = {}); c[id] = (c[id] || 0) + 1; }
     if (id === 'walkstar') id = 'filmcamera';
     // out in the wild (jungle, savanna) there are no taxis or vending machines: animals, trees and rocks of the same size stand in
     let wk = 1;
     if (this._scaleTo && !props.landmark && !props.sky && THINGS[id] && (this.def.local || []).includes(id)) wk = this._scaleTo / THINGS[id].r; // a local thing resized to stand in for this size
     if (this.def.planet && !props.landmark && THINGS[id] && !THINGS[id].lm) { // a planet: everything is a planet thing, scaled to the size it stands in for (giant martians!)
       const pool = this.planetPool || (this.planetPool = [...new Set([...this.def.planet.local, 'spacerock', 'alien', 'ufo', 'astronaut', 'robot', 'rover'])].filter((x) => THINGS[x]));
-      if (!pool.includes(id)) { const r0 = THINGS[id].r; let best = pool[0], bd = 1e9; for (const x of pool) { const d = Math.abs(Math.log(r0 / THINGS[x].r)) + this.rnd() * 0.8; if (d < bd) { bd = d; best = x; } } wk = r0 / THINGS[best].r; id = best; }
+      { /* whole shapes stay one kind, but the kind keeps changing down the road (it used to be nine rocks out of ten) */ const r0 = THINGS[id].r, key = Math.floor(s / 14) + '|' + id; this.plan = this.plan || {}; const best = this.plan[key] || (this.plan[key] = this.least(pool)); wk = r0 / THINGS[best].r; id = best; this.used[id] = (this.used[id] || 0) + 1; }
     } else if (this.def.wild && !props.landmark && !props.sky && THINGS[id] && (THINGS[id].cat === 'vehicle' || THINGS[id].cat === 'street' || THINGS[id].cat === 'building' || THINGS[id].cat === 'toy')) {
-      const pool = this.wildPool || (this.wildPool = [...(this.def.local || []), 'tree', 'flower', 'cow', 'duck', 'elephant', 'sheep'].filter((x) => THINGS[x] && !THINGS[x].sky));
-      const r0 = THINGS[id].r, c = pool.filter((x) => { const k = r0 / THINGS[x].r; return k > 0.55 && k < 2.1; });
-      if (c.length) { const w = c[Math.floor(this.rnd() * c.length)]; wk = r0 / THINGS[w].r; id = w; }
+      const pool = this.wilds();
+      const r0 = THINGS[id].r, key = Math.floor(s / 14) + '|' + id; this.plan = this.plan || {}; let w = this.plan[key];
+      const pn = this.planN || (this.planN = {}); pn[key] = (pn[key] || 0) + 1; if (pn[key] % 24 === 0) w = null; /* two dozen of one thing is a crowd; more is wallpaper */
+      if (!w) { const c = pool.filter((x) => { const k = r0 / THINGS[x].r; return k > 0.3 && k < 3.4; }); if (c.length) w = this.plan[key] = this.least(c); }
+      if (w) { wk = r0 / THINGS[w].r; id = w; this.used[id] = (this.used[id] || 0) + 1; }
     }
     const d = THINGS[id], m = id === 'world' ? makeWorld() : makeThing(id);
     // natural variety: every item a little bigger or smaller than the next, and now and then a strange giant person or animal
@@ -285,7 +322,7 @@ export class CityLevel extends Level {
     setHillTint(this.world && this.world.ground2 !== undefined && !this.def.planet ? this.world.ground2 : undefined);
     this.buildDecor();
     setHillTint();
-    try { this.groundCover(); } catch (e) { console.warn('ground cover', e); }
+    try { this.groundCover(); this.beachCover(); } catch (e) { console.warn('ground cover', e); }
     this.buildSpoon();
     this.layout();
     for (const it of this.items) if (it.type === 'thing') { it.x0 = it.x; it.ys = it.y - this.at(it.s).y; }
@@ -295,7 +332,7 @@ export class CityLevel extends Level {
   // funny little scenes made of things: conga lines, picnics, traffic jams, marching bands, duck families, stacks, CHAD in letters...
   setPiece(s, hw, T) {
     const loc = (this.def.local || []).filter((id) => THINGS[id] && !THINGS[id].lm && THINGS[id].cat !== 'building'), near = (t) => { const c = loc.filter((id) => THINGS[id].tier === t); return c.length && this.rnd() < 0.6 ? c[Math.floor(this.rnd() * c.length)] : null; };
-    const people = near(2) || (this.def.planet ? 'martian' : 'person'), small = near(0) || (this.def.planet ? 'spacerock' : 'pigeon'), food = near(0) || ['candy', 'onigiri', 'apple', 'mochi'][Math.floor(this.rnd() * 4)], car = near(3) || (this.def.planet ? 'rover' : 'car');
+    const people = near(2) || (this.def.planet ? 'martian' : 'person'), small = near(0) || (this.def.planet ? 'spacerock' : 'pigeon'), food = this.def.planet || this.def.wild ? near(0) || ['candy', 'onigiri', 'apple', 'mochi'][Math.floor(this.rnd() * 4)] : this.least(this.menu(0).filter((id) => THINGS[id].tier === 0)), car = near(3) || (this.def.planet ? 'rover' : 'car');
     const kinds = T <= 1 ? ['ducks', 'chad', 'smiley', 'stack', 'dominoes'] : T === 2 ? ['conga', 'picnic', 'band', 'circle', 'chad', 'stack'] : ['jam', 'conga', 'band', 'circle', 'chad'], kind = kinds[Math.floor(this.rnd() * kinds.length)];
     const P = (id, ds, u, h = 0) => { const R = THINGS[id].r; this.thing(id, s + ds, Math.max(-hw + R, Math.min(hw - R, u)), h); };
     const r0 = (id) => THINGS[id].r;
@@ -358,7 +395,7 @@ export class CityLevel extends Level {
         // sizes climb smoothly down the street: each shape is sized for the ball Chad should have by this point,
         // a mix of small, medium and big-but-still-gluggable, so there is always something just right
         const fz = Math.max(0, Math.min(1, (s - a) / L)), rb = TIER_R[T] * Math.pow(TIER_R[Math.min(6, T + 1)] / TIER_R[T], fz * 0.7), rr = rb * [0.16, 0.26, 0.38, 0.52, 0.66][Math.floor(this.rnd() * 5)];
-        const used = this.pattern(id, s, hw, R, this.def.planet || this.def.wild ? 0 : rr); placed += used.n;
+        const free = this.def.planet || this.def.wild, used = this.pattern(free ? id : this.least(this.menu(...(T <= 1 ? [0, 1] : [T - 2, T - 1, T]))), s, hw, R, free ? 0 : rr); placed += used.n;
         // now and then a big thing to steer round (too big to glug yet): it shoves Chad aside but never stops him
         if (T <= 3 && this.rnd() < 0.35) { const bid = pick(Math.min(6, T + 2)), side = this.rnd() < 0.5 ? -1 : 1, br = rb * (1.5 + this.rnd() * 0.8);
           if (THINGS[bid] && THINGS[bid].cat !== 'building') this.thing(bid, s + used.len + Math.max(3, br * 2), side * Math.max(0, hw - br) * this.rnd(), 0, { rr: br, wall: true }); } s += used.len + Math.max(3, R * 4); continue; } // clear road between shapes so each one reads
@@ -426,7 +463,8 @@ export class CityLevel extends Level {
     if (this.def.local && THINGS[id] && !this.def.local.includes(id)) { const c = this.def.local.filter((l) => THINGS[l].tier === THINGS[id].tier && THINGS[l].cat === THINGS[id].cat); if (c.length) id = c[0]; } // a crowd of the city's own people
     const T = THINGS[id] ? THINGS[id].tier : 2, L = Math.round(20 + 14 * TIER_R[T]), a = this.extend(L), W = this.curW, R = THINGS[id].r;
     const rows = Math.max(3, Math.floor(L / (R * 3.2))), cols = Math.max(2, Math.floor((W - 1) / (R * 3)));
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (this.rnd() < 0.62) this.thing(id, a + 3 + r * (L - 6) / rows + (this.rnd() - 0.5) * R, -W / 2 + 0.5 + R + c * (W - 1 - 2 * R) / Math.max(1, cols - 1) + (this.rnd() - 0.5) * R * 0.6);
+    const own = this.def.planet || this.def.wild, mates = own ? [id] : this.menu(T).filter((x) => THINGS[x].tier === T || (T >= 1 && THINGS[x].tier === T - 1)), mix = [id]; while (!own && mix.length < 5 && mates.length > mix.length) { const m = this.least(mates); if (mix.includes(m)) break; mix.push(m); } // a mixed crowd, a different kind every few rows
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (this.rnd() < 0.62) this.thing(mix[(Math.floor(r / 3) + (c % 2)) % mix.length], a + 3 + r * (L - 6) / rows + (this.rnd() - 0.5) * R, -W / 2 + 0.5 + R + c * (W - 1 - 2 * R) / Math.max(1, cols - 1) + (this.rnd() - 0.5) * R * 0.6, 0, mix.length > 1 ? { rr: R * (0.8 + this.rnd() * 0.4) } : {});
     this.sign(`${THINGS[id].icon}`, a + 2, 0, 2.2 + R * 2.5);
   }
   // traffic:T  vehicles (or animals) that cross the street back and forth
@@ -1019,11 +1057,12 @@ export class CityLevel extends Level {
     const w = this.world, rc = this.def.road || w.track, road0 = new THREE.Color(rc[0]), road1 = new THREE.Color(rc[1]), curb = new THREE.Color(w.edge), side = new THREE.Color(w.walk || 0xd9d4cc);
     const deck = new THREE.Color(0xcfd4de), grass = new THREE.Color(w.ground2 || 0x7ccf5a), under = new THREE.Color(w.ground2 || 0x7ccf5a).multiplyScalar(0.55), line = new THREE.Color(w.line || 0xffffff);
     if (new THREE.Color(w.fog).getHSL({}).l < 0.3) { grass.multiplyScalar(0.5); under.multiplyScalar(0.6); } /* night: the land is dim, not glowing lime */
-    const PL = this.def.planet, asphalt = PL ? road0.clone() : road0.clone().multiplyScalar(0.62), plRock = PL ? new THREE.Color(PL.rock) : null, plGround = PL ? new THREE.Color(PL.ground) : null, paint = new THREE.Color(0xf4f4f0), kerb = new THREE.Color(0xc9ccd2), kerbHi = curb.clone().lerp(new THREE.Color(0xffffff), 0.15), slabA = side.clone(), slabB = side.clone().multiplyScalar(0.9);
+    const PL = this.def.planet, NIGHT = !PL && !this.def.wave && new THREE.Color(w.sky ? w.sky[0] : 0xffffff).getHSL({}).l < 0.3, asphalt = PL ? road0.clone() : NIGHT ? new THREE.Color(0x565b8c) : road0.clone().multiplyScalar(0.92), plRock = PL ? new THREE.Color(PL.rock) : null, plGround = PL ? new THREE.Color(PL.ground) : null, paint = new THREE.Color(NIGHT ? 0xa9b4e8 : 0xf4f4f0), kerb = new THREE.Color(0xc9ccd2), kerbHi = curb.clone().lerp(new THREE.Color(0xffffff), 0.15), slabA = side.clone(), slabB = side.clone().multiplyScalar(0.9);
     const fw = !!this.def.highway, conc = new THREE.Color(0xc4c7cc), concHi = new THREE.Color(0xd8dade), shoulder = road0.clone().multiplyScalar(0.72), yel = new THREE.Color(0xffd23f);
     const gpos = [], gcol = [], gidx = []; // the land (grass) goes in its own mesh with a real grass picture; the street keeps a real asphalt picture
+    const npos = [], ncol = [], nidx = []; // after dark the paint and the kerbs light up by themselves
     const wpos = [], wcol = [], widx = []; // the sea gets its own moving, sparkling water
-    const quad = (a, b, c, d, color) => { const T = color === grass && !PL ? [gpos, gcol, gidx] : (color === SEA || color === SEA2) && !PL ? [wpos, wcol, widx] : [pos, col, idx]; const n = T[0].length / 3; for (const p of [a, b, c, d]) { T[0].push(p[0], p[1], p[2]); T[1].push(color.r, color.g, color.b); } T[2].push(n, n + 1, n + 2, n, n + 2, n + 3); };
+    const quad = (a, b, c, d, color) => { const T = color === grass && !PL ? [gpos, gcol, gidx] : (color === SEA || color === SEA2) && !PL ? [wpos, wcol, widx] : NIGHT && (color === line || color === paint || color === kerbHi || color === yel) ? [npos, ncol, nidx] : [pos, col, idx]; const n = T[0].length / 3; for (const p of [a, b, c, d]) { T[0].push(p[0], p[1], p[2]); T[1].push(color.r, color.g, color.b); } T[2].push(n, n + 1, n + 2, n, n + 2, n + 3); };
     const V = (k, x, y) => { const c = Math.cos(this.th[k]), sn = Math.sin(this.th[k]); return [this.px[k] + c * x, y, this.pz[k] - sn * x]; };
     const n = this.i(this.end);
     for (let k = 0; k < n; k++) {
@@ -1092,20 +1131,21 @@ export class CityLevel extends Level {
       quad(B(L1 - 0.35 - wk1 - far1, yy1 - 0.05), B(L1 - 0.35 - wk1 - far1, yy1 - 14), A(L0 - 0.35 - wk - far, yy0 - 14), A(L0 - 0.35 - wk - far, yy0 - 0.05), under);
       quad(A(R0 + 0.35 + wk + far, yy0 - 0.05), A(R0 + 0.35 + wk + far, yy0 - 14), B(R1 + 0.35 + wk1 + far1, yy1 - 14), B(R1 + 0.35 + wk1 + far1, yy1 - 0.05), under);
     }
-    const mk = (pos, col, idx, k, map, water) => {
+    const mk = (pos, col, idx, k, map, water, glow) => {
       if (!idx.length) return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.setIndex(idx); g.computeVertexNormals();
       const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] * k; uv[j + 1] = pos[i + 2] * k + pos[i + 1] * k; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(water ? { vertexColors: true, side: THREE.DoubleSide, map: water.map, emissive: 0xffffff, emissiveMap: water.glint } : { vertexColors: true, side: THREE.DoubleSide, map }));
+      const m = new THREE.Mesh(g, glow ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial(water ? { vertexColors: true, side: THREE.DoubleSide, map: water.map, emissive: 0xffffff, emissiveMap: water.glint } : { vertexColors: true, side: THREE.DoubleSide, map }));
       if (water) m.onBeforeRender = () => { const t = performance.now() / 1000; water.map.offset.set(t * 0.012, t * 0.02); water.glint.offset.set(-t * 0.018, t * 0.031); };
       this.group.add(m);
     };
     mk(pos, col, idx, 0.09, PL && PL.tex ? planetTex(PL.tex) : grainTex());
     mk(gpos, gcol, gidx, 0.22, planetTex('grass004'));
     mk(wpos, wcol, widx, 0.06, null, waterTex());
+    mk(npos, ncol, nidx, 0.09, null, null, true);
     for (const [r, c] of [[2.6, 0xff3e6e], [1.8, 0xffffff], [1.0, 0xff3e6e]]) { const ring = new THREE.Mesh(geo.cyl, new THREE.MeshBasicMaterial({ color: c })); ring.scale.set(r, 0.02, r); this.put(ring, this.launchRing, 0, 0.03 + (2.6 - r) * 0.01); }
     // finish strip in front of the landmark plaza
     const strip = new THREE.Mesh(geo.box, new THREE.MeshBasicMaterial({ color: 0xffd23f })); strip.scale.set(this.at(this.finish).w - 0.6, 0.03, 1.4); this.put(strip, this.finish, 0, 0.03);
@@ -1190,6 +1230,25 @@ export class CityLevel extends Level {
         const im = new THREE.InstancedMesh(e.geo, e.mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true;
         im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = false; im.userData.cover = true; this.group.add(im);
       }
+    }
+  }
+  // the sand side: towels, parasols, loungers, sandcastles... all boxes, drawn in a handful of batches
+  beachCover() {
+    const d = this.def, w = this.world || {}; if (!(d.beach ?? w.beach) || d.planet || d.wave) return;
+    const rnd = this.rnd, kit = beachKit(), CH = 120, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), SC = new THREE.Vector3(), C = new THREE.Color();
+    const tint = [0xff5a6e, 0xffc52e, 0x2fb8ff, 0x4fd18b, 0xff8a3c, 0xb06bff, 0xffffff], tot = kit.reduce((a, b) => a + b.wt, 0);
+    for (let c0 = S0 + 6; c0 < this.end + 10; c0 += CH) {
+      const bins = kit.map(() => []);
+      for (let s = c0; s < c0 + CH;) {
+        const p = this.at(s), sc = Math.min(5, 0.9 * Math.pow(sideScale(this.tierAt(s)), 0.75)); s += (1.5 + rnd() * 1.6) * sc;
+        if (p.gnd < -1 || !p.w) continue;
+        const near = p.w / 2 + 2.6 + p.w * 0.12, off = near + sc + rnd() * Math.max(2, (26 + p.w * 1.4) * 0.36 - sc * 2);
+        this.toWorld(p.cx + off, Math.min(p.y, p.b) + p.gnd + 0.1, s, P); if (!this.clearOfRoad(P.x, P.z, 1 + sc)) continue;
+        let x = rnd() * tot, k = 0; while (k < kit.length - 1 && (x -= kit[k].wt) > 0) k++;
+        Q.setFromAxisAngle(Y, p.th + Math.round(rnd() * 3) * Math.PI / 2 + (rnd() - 0.5) * 0.7); const z = sc * (0.85 + rnd() * 0.35); SC.set(z, z, z);
+        bins[k].push([M.compose(P, Q, SC).clone(), tint[Math.floor(rnd() * tint.length)]]);
+      }
+      bins.forEach((ms, k) => { if (!ms.length) return; const im = new THREE.InstancedMesh(kit[k].geo, kit[k].mat, ms.length); ms.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, C.set(kit[k].plain ? 0xffffff : c)); }); im.computeBoundingSphere(); im.receiveShadow = true; im.userData.cover = true; this.group.add(im); });
     }
   }
   buildDecor() {

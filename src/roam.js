@@ -123,7 +123,10 @@ export class Roam {
   }
   populate(local, force) {
     const U = this.U, R = this.R, rnd = this.rnd;
-    const ground = THING_IDS.filter((id) => id !== 'world' && !THINGS[id].sky && !THINGS[id].lm && THINGS[id].tier < 7), loc = local.filter((id) => THINGS[id] && !THINGS[id].sky);
+    const loc = local.filter((id) => THINGS[id] && !THINGS[id].sky), PL = this.g.level && this.g.level.def.planet;
+    // only what belongs here: everyday things plus this place's own (no black cabs on Mars, no shamrocks in Hollywood)
+    const ground = PL ? [...new Set([...PL.local, 'spacerock', 'alien', 'ufo', 'astronaut', 'robot', 'rover', 'martian', 'martianship', 'icecrystal'])].filter((id) => THINGS[id])
+      : THING_IDS.filter((id) => id !== 'world' && !THINGS[id].sky && !THINGS[id].lm && THINGS[id].tier < 7 && (!THINGS[id].local || loc.includes(id)));
     const free = (x, z, r) => { if (Math.hypot(x, z - this.z) < U * 2.6 + r || (r > U && Math.abs(x) < r + U * 3 && z > this.z && z < this.z + U * 9 + 14 + r) /* nothing big on the spot where Chad lands, or between him and the camera */ || Math.hypot(x, z) > R * 0.93 - r) return false; for (const b of this.big) if (Math.hypot(x - b.x, z - b.z) < (r + b.r) * 0.9) return false; return true; };
     this.big = [];
     const spot = (r) => { for (let k = 0; k < 12; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * R * 0.93, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, r)) return [x, z]; } return null; };
@@ -214,6 +217,10 @@ export class Roam {
     if (r.jumpQ != null && r.time - r.jumpQ < 0.18 && r.grounded) { r.jumpQ = null; r.grounded = false; r.vy = Math.sqrt(2 * grav * (1.8 + rad * 1.5) * (g.pw.jump || 1)); r.squash = 0.45; sfx.jump(); }
     if (!r.grounded) { r.vy -= grav * dt; r.y += r.vy * dt; if (r.y <= rad) { r.y = rad; r.grounded = true; if (r.vy < -8) { r.squash = 0.4; g.fx.shake(0.2); } r.vy = 0; } } else r.y = rad;
     r.roll += r.v * dt / rad;
+    // wedged between big things? after a second of pushing and getting nowhere, Chad squeezes through
+    this.squeeze = Math.max(0, (this.squeeze || 0) - dt);
+    if (push < 0.3 || Math.hypot(this.x - (this.stX ?? 1e9), this.z - (this.stZ ?? 1e9)) > rad * 0.8 + 0.4) { this.stX = this.x; this.stZ = this.z; this.stT = r.time; }
+    else if (r.time - this.stT > 1.1 && !this.squeeze) { this.squeeze = 0.9; this.stT = r.time; r.squash = 0.4; g.fx.pop('SQUEEZE!', g.gob.position, 'trick'); sfx.gate && sfx.gate(); haptic(12); }
     // everything on the island
     for (const it of this.items) {
       if (it.eatT > 0) { g.swallowAnim(it, dt); continue; }
@@ -225,7 +232,7 @@ export class Roam {
       if (it.live && !it.orbit) animateThing(it.mesh, dt, t, false);
       const dy = it.y + it.r - r.y;
       if (canEat(it.r, r.r)) { if (d < rad * 0.95 + it.r * 0.45 && (it.lm || Math.abs(dy) < rad + it.r)) { g.gulp(it); if (it.world) { r.mega = true; g.flash('#ffffff'); g.fx.shake(1.6); sfx.boom(); g.fx.banner('YOU GLUGGED THE WORLD!', 'combo'); this.finish(); } if (it.lm) { if (it.beam) it.beam.visible = false; g.huntGot(it); } } }
-      else if (!it.orbit && d < rad + it.r * 0.7 && r.y - rad < it.r * 1.6) {
+      else if (!it.orbit && !this.squeeze && d < rad + it.r * 0.7 && r.y - rad < it.r * 1.6) {
         // too big for now: Chad just stops against it (no bounce, no spin-round); steer away to roll on
         const nx = -dx / (d || 1), nz = -dz / (d || 1), into = -(this.vx * nx + this.vz * nz); // how fast Chad is rolling into it
         this.x = it.x + nx * (rad + it.r * 0.7); this.z = it.z + nz * (rad + it.r * 0.7);

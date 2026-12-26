@@ -82,7 +82,7 @@ export function initUI(game) {
     await Promise.all([
       wait(1900),
       ...imgs.map((src) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => { done++; fill.style.width = `${(done / Math.max(1, imgs.length)) * 100}%`; res(); }; im.src = src; })),
-      document.fonts ? document.fonts.ready : Promise.resolve(),
+      document.fonts ? Promise.race([wait(4000), Promise.all(['400 20px "Lilita One"', '600 16px "Fredoka"', '700 16px "Fredoka"'].map((f) => document.fonts.load(f, 'ABCabc123!\u00d7'))).catch(() => {})]) : Promise.resolve(), /* a font only loads when asked for: ask now, so the title never shows a stand-in */
     ]);
     fill.style.width = '100%';
     if (mods.splash && mods.splash.live) await mods.splash.done; // let the studio logo finish
@@ -456,7 +456,7 @@ export function initUI(game) {
     { const nu = nextUp(); if (nu) $('res-unlock').innerHTML += `<span>${nu.icon} ${nu.name} Lv ${nu.lv + 1}</span><div class="bar thin"><i style="width:${Math.min(100, save.coins / nu.cost * 100)}%"></i></div><b>${Math.min(save.coins, nu.cost)}/${nu.cost}</b>`; }
     $('res-meal').textContent = `“${r.name}”` + (r.air && r.air.big && THINGS[r.air.big] && r.air.bigN > 1 ? ` · as big as ${r.air.bigN} ${THINGS[r.air.big].icon}` : '') ;
     if (r.snacks) r.rows.push({ label: 'Snacks for your Clankers', value: `+${r.snacks} 🍪`, coins: 0 }); if (r.tokens) r.rows.push({ label: 'Tokens for balls and seeds', value: `+${r.tokens} 🎟️`, coins: 0 });
-    $('res-grumps').textContent = `${r.out}/${r.total}`; $('res-chonk').textContent = r.m; $('res-coins').textContent = '+0';
+    $('res-grumps').textContent = `${r.out}/${r.total}`; $('res-chonk').textContent = r.m; $('res-chonk').classList.toggle('long', $('res-chonk').textContent.length > 9); $('res-coins').textContent = '+0';
     const stars = [...$('res-stars').children]; stars.forEach((s) => s.classList.remove('on'));
     $('res-form').textContent = `Glugpedia ${found()}/${THING_IDS.length}`;
     const newN = r.city ? r.city.finds.length : 0; $('res-growth').style.transition = 'none'; $('res-growth').style.width = `${((found() - newN) / THING_IDS.length) * 100}%`;

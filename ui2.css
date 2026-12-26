@@ -287,3 +287,22 @@ body.air #trick-btn { animation: trickpulse .45s ease-in-out infinite alternate;
 /* a big message never lands on the street name */
 body:has(.banner) #hud-attempt { visibility: hidden; }
 .sheet.result .btn.huge { white-space: nowrap; font-size: min(32px, 7.6vw); }
+/* the running streak count: small, on the ball, gone in a blink */
+.pop.streak { color: var(--lemon, #ffe04a); font-size: 30px; animation-duration: .6s; }
+.pop.big { font-size: 26px; -webkit-text-stroke-width: 5px; }
+
+/* level pill: the name on top, how far along the street underneath */
+#hud .levelpill { flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; padding: 4px 11px 6px; }
+#hud .levelpill b { font-size: 14px; line-height: 1.1; max-width: none; text-align: center; }
+#hud .levelpill .bar { flex: none; height: 7px; width: 100%; }
+/* result: the score first, the small print only when asked for */
+.sheet.result:not(.full) .growth.small, .sheet.result:not(.full) .jar { display: none; }
+/* shouts sit in clear sky, under the pills instead of behind them */
+.banner { top: 25%; }
+/* a flash is a blink at the edges, never a sheet over the road */
+#flash { -webkit-mask-image: radial-gradient(ellipse at 50% 58%, transparent 30%, #000 85%); mask-image: radial-gradient(ellipse at 50% 58%, transparent 30%, #000 85%); }
+/* long names and huge numbers stay inside their boxes */
+#hud .levelpill b { font-size: 11.5px; letter-spacing: -.2px; }
+.sheet.result .stat-row:has(b.long) .stat { min-width: 0; }
+.sheet.result .stat-row:has(b.long) b { font-size: 14px; }
+.sheet.result .stat b.long { font-size: 11px !important; letter-spacing: -.2px; }

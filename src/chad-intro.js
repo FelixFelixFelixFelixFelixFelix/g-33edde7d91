@@ -12,7 +12,7 @@ const STUFF = ['car', 'cow', 'pizza', 'sheep', 'taco', 'policecar', 'pig', 'appl
 
 export function initChadIntro(game) {
   let root = null, hero = null, live = false, gone = false, t = 0, z = 0, r = 1.0, eaten = 0, prevWorld = null, slam = null, slammed = false;
-  const things = [], blocks = [], own = [];
+  const things = [], blocks = [], own = [], roads = []; let nextZ = 14;
   const done = new Promise((res) => { slam = res; });
   let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -43,9 +43,9 @@ export function initChadIntro(game) {
   }
   function build() {
     root = new THREE.Group();
-    for (let k = 0; k < 4; k++) root.add(road(k * 120 - 60, 120));
-    for (let zz = 14; zz < 420; zz += 2.6 + rnd() * 2.2) placeThing(zz);
-    for (let zz = -20; zz < 440; zz += 14) placeBlock(zz);
+    for (let k = -1; k < 4; k++) { const g = road(k * 120 - 60, 120); roads.push(g); root.add(g); }
+    for (; nextZ < 160; nextZ += 2.6 + rnd() * 2.2) placeThing(nextZ);
+    for (let zz = -160; zz < 162; zz += 14) placeBlock(zz);
     hero = makeHero('none'); setHeroSize(hero, r); root.add(hero);
     const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(8, 20, 12); root.add(sun);
     root.add(new THREE.HemisphereLight(0xcfeeff, 0x6a9a4a, 1.1));
@@ -53,9 +53,14 @@ export function initChadIntro(game) {
   function frame(dt) {
     t += dt; z += SPEED * dt * (1 + Math.min(1, t / 2) * 0.3);
     hero.position.set(Math.sin(t * 1.4) * 1.6, r, z); hero.rotation.y = Math.PI; // origin = ball centre; turned round so Chad faces the camera as he rolls at it
+    // the street never ends: whatever is far behind comes back round in front (the title can sit here for minutes)
+    for (const g of roads) if (g.position.z < z - 300) g.position.z += 600;
+    for (const m of blocks) if (m.position.z < z - 180) m.position.z += 322;
+    for (; nextZ < z + 120; nextZ += 2.6 + rnd() * 2.2) placeThing(nextZ);
     // gulp whatever the ball rolls over
     for (let i = things.length - 1; i >= 0; i--) {
       const o = things[i];
+      if (o.z < z - 110) { o.m.removeFromParent(); things.splice(i, 1); continue; }
       animateThing(o.m, dt, t, z > o.z - 12);
       if (Math.hypot(o.x - hero.position.x, o.z - z) < r + 1.3) {
         o.m.removeFromParent(); things.splice(i, 1);
@@ -88,7 +93,7 @@ export function initChadIntro(game) {
       if (gone) return; gone = true; live = false;
       if (root) root.removeFromParent();
       for (const o of own) { try { o.dispose(); } catch (e) { /* gone */ } }
-      own.length = 0; things.length = 0; blocks.length = 0; root = hero = null;
+      own.length = 0; things.length = 0; blocks.length = roads.length = 0; root = hero = null;
       try { (g || game).setWorld(prevWorld || WORLDS[0]); } catch (e) { /* fine */ }
       if (!slammed) { slammed = true; slam(); }
     },
